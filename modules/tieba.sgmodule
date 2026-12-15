@@ -7,7 +7,8 @@
 AND,((DOMAIN,tiebac.baidu.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,c.tieba.baidu.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 
-# 百度视频开屏与贴片广告分发域名（afd.baidu.com 已由开屏脚本接管以覆盖清空本地开屏缓存，避免被提前拦截）
+# 百度 AFD 开屏、视频开屏与贴片广告分发域名
+DOMAIN,afd.baidu.com,REJECT
 DOMAIN,afdconf.baidu.com,REJECT
 DOMAIN,nadvideo2.baidu.com,REJECT
 
