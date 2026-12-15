@@ -15,7 +15,7 @@
 | `modules/weibo.sgmodule` | 微博 去广告 | 微博开屏预加载（主动覆盖本地缓存）、首页/关注/最新微博时间线、评论区与热搜推广 |
 | `modules/qqmusic.sgmodule` | QQ 音乐 去开屏广告 | QQ 音乐 TME 自有开屏、素材 CDN、优量汇/Tangram 广告及腾讯 HTTPDNS |
 | `modules/neteasemusic.sgmodule` | 网易云音乐 去开屏广告 | 网易云开屏加密接口、素材 CDN 与 HTTPDNS |
-| `modules/baidunetdisk.sgmodule` | 百度网盘 去开屏广告 | 百度网盘自有 AFD 开屏（主动覆盖本地缓存）、官方活动开屏弹窗与 12+ 家竞价 SDK |
+| `modules/baidunetdisk.sgmodule` | 百度网盘 去开屏广告 | 百度自有 AFD 开屏域名级拦截（`afd.baidu.com` `REJECT`）、官方活动开屏弹窗（脚本清除 `pan.baidu.com/act/api/activityentry`）与 12+ 家竞价 SDK |
 
 ---
 
