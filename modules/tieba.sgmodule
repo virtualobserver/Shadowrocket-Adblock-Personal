@@ -1,0 +1,63 @@
+#!name=百度贴吧 去广告
+#!desc=拦截贴吧开屏、信息流广告、帖子楼层竞价广告、推荐时间线内嵌广告及第三方广告联盟（基于实测抓包）
+#!category=去广告
+
+[Rule]
+# 阻断贴吧业务域名 QUIC (UDP 443) 流量，促使客户端回退到可解密的 HTTPS (TCP)
+AND,((DOMAIN,tiebac.baidu.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,c.tieba.baidu.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+
+# 百度视频开屏与贴片广告分发域名（afd.baidu.com 已由开屏脚本接管以覆盖清空本地开屏缓存，避免被提前拦截）
+DOMAIN,afdconf.baidu.com,REJECT
+DOMAIN,nadvideo2.baidu.com,REJECT
+
+# 百度百青藤广告与广告日志域名
+DOMAIN,mobads.baidu.com,REJECT
+DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
+DOMAIN,als.baidu.com,REJECT
+
+# 字节穿山甲 (Pangolin) 广告 SDK 与素材 CDN
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
+DOMAIN-SUFFIX,pangolin-dsp-toutiao.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+
+# 腾讯优量汇 (广点通 GDT) 广告 SDK 与素材 CDN（含 adsmind 视频与 sdkquic）
+DOMAIN-SUFFIX,gdt.qq.com,REJECT
+DOMAIN,sdk.e.qq.com,REJECT
+DOMAIN,sdkquic.e.qq.com,REJECT
+DOMAIN-SUFFIX,ugdtimg.com,REJECT
+
+# 第三方广告监测、快手联盟、FancyDSP、优比客与京东推广打点
+DOMAIN-SUFFIX,xdplt.com,REJECT
+DOMAIN,mlog.bigda.com,REJECT
+DOMAIN-SUFFIX,fancydsp.com,REJECT
+DOMAIN-SUFFIX,ubixioe.com,REJECT
+DOMAIN,gdfp.gifshow.com,REJECT
+DOMAIN,open.e.kuaishou.cn,REJECT
+DOMAIN,toblog.ctobsnssdk.com,REJECT
+DOMAIN,mssdk.volces.com,REJECT
+DOMAIN,im-x.jd.com,REJECT
+
+# 使用 Shadowrocket 原生 URL-REGEX 双保险拦截贴吧自有广告与竞价接口（需开启 HTTPS 解密）
+URL-REGEX,^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(f|b)\/ad\/.*,REJECT
+URL-REGEX,^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/ad(New)?Log.*,REJECT
+
+[URL Rewrite]
+# 拦截贴吧自有 JSON 开屏广告接口，返回空字典 {}
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/f\/ad\/getSplashAd.* _ reject-dict
+
+# 拦截贴吧信息流广告（/c/f/ad/getFeedAd）与帖子内楼层广告竞价接口（/c/b/ad/adBid）
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(f|b)\/ad\/.* _ reject
+
+# 拦截贴吧广告曝光打点上报（/c/s/adLog 与 /c/s/adNewLog）
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/ad(New)?Log.* _ reject
+
+[Script]
+# 剔除贴吧首页推荐流 (/c/f/excellent/personalized) Protobuf 内嵌推广卡片（data.field 9）
+Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/f\/excellent\/personalized.*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
+
+[MITM]
+# 仅对贴吧广告接口所在的公共业务域名启用 HTTPS 解密，不影响正常看帖与登录
+hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com

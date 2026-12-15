@@ -1,0 +1,19 @@
+#!name=Bilibili 去开屏广告
+#!desc=拦截 B 站 iOS 开屏广告（阻断 QUIC 回落 + 拦截 splash 接口 + 屏蔽广告归因域名）
+#!category=去广告
+
+[Rule]
+# 阻断 B 站 QUIC (UDP 443) 流量，促使客户端回退到可解密的 HTTPS (TCP)
+AND,((DOMAIN-SUFFIX,bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+
+# 拦截 B 站商业广告投放与归因上报域名
+DOMAIN,cm.bilibili.com,REJECT
+
+[URL Rewrite]
+# 拦截 B 站开屏接口并直接返回空 JSON 字典 {}（需开启 Shadowrocket HTTPS 解密）
+^https?:\/\/app\.bili(bili\.com|api\.net)\/x\/v2\/splash\/(list|show|pull|event\/list2?|brand\/list)(\?.*)?$ - reject-dict
+
+[MITM]
+# 仅对 B 站开屏接口所在域名启用 HTTPS 解密，不影响微信、iCloud 等其他 App
+hostname = %APPEND% app.bilibili.com, app.biliapi.net

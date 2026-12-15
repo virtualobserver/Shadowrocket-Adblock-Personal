@@ -1,0 +1,31 @@
+#!name=通用防误点广告跳转（安全版）
+#!desc=拦截常见纯广告点击跳板与联盟域名，防止误点广告跳出到其他 App，不影响正常淘宝/京东购物与优惠券
+#!category=去广告
+
+[Rule]
+# 阿里妈妈 / 淘宝广告联盟点击跳板（不拦截正常的 s.click.taobao.com / uland.taobao.com）
+DOMAIN,ulk.alimama.com,REJECT
+DOMAIN-SUFFIX,tanx.com,REJECT
+
+# 百度广告点击跳板与联盟推广域名
+DOMAIN,eclick.baidu.com,REJECT
+DOMAIN,fclick.baidu.com,REJECT
+DOMAIN,cpro.baidu.com,REJECT
+DOMAIN,pos.baidu.com,REJECT
+DOMAIN,wn.pos.baidu.com,REJECT
+DOMAIN,cm.pos.baidu.com,REJECT
+DOMAIN,ada.baidu.com,REJECT
+DOMAIN,cbjs.baidu.com,REJECT
+DOMAIN,dup.baidustatic.com,REJECT
+DOMAIN,entry.baidu.com,REJECT
+DOMAIN,nsclick.baidu.com,REJECT
+
+# 腾讯广点通（优量汇）点击跳转域名
+DOMAIN,c.gdt.qq.com,REJECT
+DOMAIN,mi.gdt.qq.com,REJECT
+DOMAIN,v.gdt.qq.com,REJECT
+
+# 字节 / 快手广告跳转与联盟域名
+DOMAIN,ad.zijieapi.com,REJECT
+DOMAIN,ad.partner.gifshow.com,REJECT
+DOMAIN,open.e.kuaishou.com,REJECT
