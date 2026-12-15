@@ -8,10 +8,11 @@
 
 | 模块文件 | 名称 | 主要拦截范围 |
 | --- | --- | --- |
-| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 7 个模块 |
-| `modules/bilibili.sgmodule` | Bilibili 去开屏广告 | B 站开屏广告接口与广告归因上报域名 |
+| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 8 个模块 |
+| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅广告与相关推荐广告、HTTPDNS 及分享链接去隐私化 |
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
 | `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、帖子内楼层竞价及推荐流 Protobuf 内嵌推广 |
+| `modules/twitter.sgmodule` | Twitter(X) Safari 拉起应用修复 | 修复 iOS Safari 打开推特/X 帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App |
 | `modules/weibo.sgmodule` | 微博 去广告 | 微博开屏预加载（主动覆盖本地缓存）、首页/关注/最新微博时间线、评论区与热搜推广 |
 | `modules/qqmusic.sgmodule` | QQ 音乐 去开屏广告 | QQ 音乐 TME 自有开屏、素材 CDN、优量汇/Tangram 广告及腾讯 HTTPDNS |
 | `modules/neteasemusic.sgmodule` | 网易云音乐 去开屏广告 | 网易云开屏加密接口、素材 CDN 与 HTTPDNS |
@@ -29,6 +30,7 @@
 - Bilibili：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili.sgmodule`
 - 通用防误点：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/common_ad_redirect.sgmodule`
 - 百度贴吧：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/tieba.sgmodule`
+- Twitter(X) Safari 拉起应用修复：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/twitter.sgmodule`
 - 微博：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/weibo.sgmodule`
 - QQ 音乐：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/qqmusic.sgmodule`
 - 网易云音乐：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/neteasemusic.sgmodule`
@@ -51,7 +53,7 @@
 开屏与信息流接口几乎全部走 HTTPS，**不开启 HTTPS 解密或不在系统里信任证书，所有 `[URL Rewrite]` 与 `[Script]` 都不会生效**。
 
 1. **找准入口位置**：在 Shadowrocket 底部 **「配置」** 页面 → 点击你当前正在使用配置文件右侧的 **`(i)`** 图标 → 找到 **「HTTPS 解密」**（注意：该开关**不在**底部「设置」页面里）。
-2. 打开 **「HTTPS 解密」** → 点击 **「生成新的 CA 证书」** → 点击 **「安装证书」**。
+2. 打开 **「HTTPS 解密」** 并确认 **「HTTP/2」** 开关开启（以支持 B 站 gRPC 播放页去广告） → 点击 **「生成新的 CA 证书」** → 点击 **「安装证书」**。
 3. 打开 iPhone 系统 **「设置」** → 点顶部的 **「已下载描述文件」**（或进入 **通用 → VPN 与设备管理**）完成安装。
 4. **切勿遗漏系统完全信任**：打开 iPhone 系统 **「设置」→「通用」→「关于本机」→ 最底部「证书信任设置」** → 打开 Shadowrocket 根证书右侧的开关。
    > 若只安装了描述文件但忘记打开「证书信任设置」，访问相关网页会提示「此连接非私人连接」，同时 App 内的脚本改写也会全部失效。
@@ -91,9 +93,13 @@ Shadowrocket-Adblock-Personal/
 │   ├── neteasemusic.sgmodule
 │   ├── qqmusic.sgmodule
 │   ├── tieba.sgmodule
+│   ├── twitter.sgmodule
 │   └── weibo.sgmodule
 └── scripts/                               # 配套响应体改写 JS 脚本（均已配置 max-size=-1）
     ├── baidunetdisk_splash_adblock.js
+    ├── bilibili_share_clean.js
+    ├── bilibili_splash_adblock.js
+    ├── bilibili_view_adblock.js
     ├── tieba_personalized_adblock.js
     ├── weibo_adblock.js
     └── weibo_launch_adblock.js

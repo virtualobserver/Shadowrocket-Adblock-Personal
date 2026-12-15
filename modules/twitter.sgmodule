@@ -1,0 +1,27 @@
+#!name=Twitter(X) Safari 拉起应用修复
+#!desc=修复 iOS Safari 打开 X/推特帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App（基于实测抓包）
+#!category=功能修复
+
+[Rule]
+# 阻断 X 移动端跳转域名的 QUIC (UDP 443) 流量，确保 Safari 走可解密的 HTTPS (TCP) 命中重写规则
+AND,((DOMAIN,m.x.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,mobile.x.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,mobile.twitter.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+
+[URL Rewrite]
+# 1. 帖子详情页（含 /<user>/status/<id> 与 /i/web/status/<id>）直接拉起 X App 并打开对应推文
+^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/(?:i\/web|[^\/?#]+)\/status(?:es)?\/(\d+)(?:\/[^?#]*)?\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://status?id=$1 302
+
+# 2. 搜索页直接拉起 X App 搜索
+^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/search\?(?:[^#]*&)?q=([^&#]+)(?:&[^#]*)?&launch_app_store=true(?:&.*)?$ twitter://search?query=$1 302
+^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/search\?(?:[^#]*&)?launch_app_store=true(?:&[^#]*)?&q=([^&#]+)(?:&.*)?$ twitter://search?query=$1 302
+
+# 3. 用户主页直接拉起 X App 对应主页（排除系统保留路径）
+^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/(?!(?:home|explore|search|notifications|messages|settings|compose|intent|account|login|signup|i|tos|privacy)(?:\/|\?|$))([A-Za-z0-9_]{1,30})\/?\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://user?screen_name=$1 302
+
+# 4. 首页与其他任意页面兜底拉起 X App
+^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/.*\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://timeline 302
+
+[MITM]
+# 仅解密点击「打开应用」时的跳转域名，不影响正常在 Safari 浏览 x.com 或使用 X App
+hostname = %APPEND% m.x.com, mobile.x.com, mobile.twitter.com
