@@ -8,15 +8,16 @@
 
 | 模块文件 | 名称 | 主要拦截范围 |
 | --- | --- | --- |
-| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 8 个模块 |
-| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅广告与相关推荐广告、HTTPDNS 及分享链接去隐私化 |
+| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 9 个模块 |
+| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅广告与相关推荐广告、阿里云 HTTPDNS 及视频/直播间分享链接去隐私化 |
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
-| `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、帖子内楼层竞价及推荐流 Protobuf 内嵌推广 |
+| `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、吧内帖子列表（`frs/page`）与帖子内楼层 Protobuf 推广广告及 HTTPDNS |
 | `modules/twitter.sgmodule` | Twitter(X) Safari 拉起应用修复 | 修复 iOS Safari 打开推特/X 帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App |
 | `modules/weibo.sgmodule` | 微博 去广告 | 微博开屏预加载（主动覆盖本地缓存）、首页/关注/最新微博时间线、评论区与热搜推广 |
 | `modules/qqmusic.sgmodule` | QQ 音乐 去开屏广告 | QQ 音乐 TME 自有开屏、素材 CDN、优量汇/Tangram 广告及腾讯 HTTPDNS |
 | `modules/neteasemusic.sgmodule` | 网易云音乐 去开屏广告 | 网易云开屏加密接口、素材 CDN 与 HTTPDNS |
 | `modules/baidunetdisk.sgmodule` | 百度网盘 去开屏广告 | 百度自有 AFD 开屏域名级拦截（`afd.baidu.com` `REJECT`）、官方活动开屏弹窗（脚本清除 `pan.baidu.com/act/api/activityentry`）与 12+ 家竞价 SDK |
+| `modules/zhihu.sgmodule` | 知乎 去广告 | 知乎开屏、第三方竞价 SDK 预加载、问题页回答列表广告、回答下方推荐广告、首页推荐流广告及 HTTPDNS |
 
 ---
 
@@ -35,6 +36,7 @@
 - QQ 音乐：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/qqmusic.sgmodule`
 - 网易云音乐：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/neteasemusic.sgmodule`
 - 百度网盘：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/baidunetdisk.sgmodule`
+- 知乎：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/zhihu.sgmodule`
 
 > **仓库可见性提醒**：Shadowrocket 直接订阅 `raw.githubusercontent.com` 链接需要将该 GitHub 仓库设为 **Public（公开）**。如果仓库为 Private（私有），Shadowrocket 直接请求会因缺少授权返回 `404`，需要改用 GitHub Personal Access Token 构造带认证头的链接，或保持公开仓库（本仓库仅包含通用域名规则与通用脚本，不含任何个人隐私或账号信息）。
 
@@ -94,15 +96,19 @@ Shadowrocket-Adblock-Personal/
 │   ├── qqmusic.sgmodule
 │   ├── tieba.sgmodule
 │   ├── twitter.sgmodule
-│   └── weibo.sgmodule
+│   ├── weibo.sgmodule
+│   └── zhihu.sgmodule
 └── scripts/                               # 配套响应体改写 JS 脚本（均已配置 max-size=-1）
     ├── baidunetdisk_splash_adblock.js
     ├── bilibili_share_clean.js
     ├── bilibili_splash_adblock.js
     ├── bilibili_view_adblock.js
+    ├── tieba_frs_adblock.js
     ├── tieba_personalized_adblock.js
     ├── weibo_adblock.js
-    └── weibo_launch_adblock.js
+    ├── weibo_launch_adblock.js
+    ├── zhihu_adblock.js
+    └── zhihu_launch_adblock.js
 ```
 
 ---

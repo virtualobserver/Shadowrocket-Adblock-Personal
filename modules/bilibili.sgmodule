@@ -14,13 +14,18 @@ IP-CIDR,122.9.13.79/32,REJECT,no-resolve
 IP-CIDR,122.9.15.129/32,REJECT,no-resolve
 IP-CIDR,101.91.140.224/32,REJECT,no-resolve
 
+# 精准拦截 B 站阿里云 HTTPDNS（账号 ID 191607）及所有明文 IP 形式的 B 站域名解析，避免误伤其他 App
+URL-REGEX,^http:\/\/\d+\.\d+\.\d+\.\d+\/191607\/resolve,REJECT
+URL-REGEX,^http:\/\/\d+\.\d+\.\d+\.\d+\/(?:\d+\/)?resolve\?host=[^&]*\.(bilibili\.com|biliapi\.net|biliapi\.com|bilivideo\.com|hdslb\.com),REJECT
+
 # 拦截 B 站商业广告投放、归因上报与游戏广告曝光域名
 DOMAIN,cm.bilibili.com,REJECT
 DOMAIN,impression.biligame.com,REJECT
 
 [URL Rewrite]
-# 兜底拦截明文 IP 形式的 B 站 HTTPDNS 解析请求
-^http:\/\/\d+\.\d+\.\d+\.\d+\/resolve\?host=[^&]*\.(bilibili\.com|biliapi\.net|biliapi\.com|bilivideo\.com|hdslb\.com).* _ reject
+# 双保险拦截明文 IP 形式的 B 站 HTTPDNS（含阿里云 /191607/resolve）
+^http:\/\/\d+\.\d+\.\d+\.\d+\/191607\/resolve.* _ reject
+^http:\/\/\d+\.\d+\.\d+\.\d+\/(?:\d+\/)?resolve\?host=[^&]*\.(bilibili\.com|biliapi\.net|biliapi\.com|bilivideo\.com|hdslb\.com).* _ reject
 
 [Script]
 # 1. 开屏广告接口返回合法空排期与空 keep_ids，强制覆盖清空本地缓存的开屏素材

@@ -121,8 +121,8 @@
     return url;
   }
 
-  // 将 b23.tv 或 bilibili.com 链接规范化为无隐私追踪直链；不可直接还原的随机短链返回 null
-  function normalizeBiliUrl(rawUrl, fallbackOid, shareOrigin) {
+  // 将 b23.tv 或 bilibili.com 链接规范化为无隐私追踪直链；不可直接还原的随机短链返回 null（或按 oid 回退）
+  function normalizeBiliUrl(rawUrl, fallbackOid, shareOrigin, shareId, extraFields) {
     const trimmed = typeof rawUrl === "string" ? rawUrl.trim() : "";
     if (trimmed) {
       const parsed = splitUrl(trimmed);
@@ -138,7 +138,7 @@
           }
         }
 
-        // 1. 处理 b23.tv 链接（支持 BV / av / ep / ss / cv；随机短链返回 null）
+        // 1. 处理 b23.tv 链接（支持 BV / av / ep / ss / cv；随机短链留待 fallbackOid 判断或返回 null）
         if (parsed.host === "b23.tv" || parsed.host === "www.b23.tv") {
           const bvMatch = parsed.pathname.match(/^\/(BV[0-9A-Za-z]+|av\d+)(?:\/p(\d+))?\/?$/i);
           if (bvMatch) {
@@ -159,12 +159,9 @@
             return "https://www.bilibili.com/read/" + cvMatch[1].toLowerCase();
           }
 
-          // 随机短链（如 https://b23.tv/7CMwU4b）无法离线还原，返回 null
-          return null;
-        }
-
-        // 2. 处理 bilibili.com 域下链接
-        if (parsed.host === "bilibili.com" || parsed.host.endsWith(".bilibili.com")) {
+          // 随机短链（如 https://b23.tv/7CMwU4b）无法离线还原，继续尝试 oid 回退
+        } else if (parsed.host === "bilibili.com" || parsed.host.endsWith(".bilibili.com")) {
+          // 2. 处理 bilibili.com 域下链接
           const vidMatch = parsed.pathname.match(/^\/video\/(BV[0-9A-Za-z]+|av\d+)(?:\/p(\d+))?\/?$/i);
           if (vidMatch) {
             const vid = vidMatch[1].toLowerCase().startsWith("av")
@@ -192,14 +189,44 @@
       }
     }
 
-    // 3. 当 share_content 为空或非完整 URL 时，尝试用 oid 回退构造视频链接
-    if (
-      fallbackOid &&
-      /^\d+$/.test(String(fallbackOid)) &&
-      typeof shareOrigin === "string" &&
-      (shareOrigin.indexOf("vinfo") !== -1 || shareOrigin.indexOf("video") !== -1)
-    ) {
-      return "https://www.bilibili.com/video/av" + String(fallbackOid);
+    // 3. 当 share_content 为空或非直链时，结合 oid、share_id、share_origin 与 object_extra_fields 构造干净直链
+    if (fallbackOid && /^\d+$/.test(String(fallbackOid))) {
+      const originStr = typeof shareOrigin === "string" ? shareOrigin.toLowerCase() : "";
+      const idStr = typeof shareId === "string" ? shareId.toLowerCase() : "";
+      const extraStr = typeof extraFields === "string" ? extraFields.toLowerCase() : "";
+
+      if (
+        idStr.indexOf("live.") !== -1 ||
+        idStr.indexOf("live-room") !== -1 ||
+        idStr.indexOf("live_room") !== -1 ||
+        originStr.indexOf("live") !== -1 ||
+        extraStr.indexOf("\"live_key\"") !== -1 ||
+        extraStr.indexOf("\"room_id\"") !== -1
+      ) {
+        return "https://live.bilibili.com/" + String(fallbackOid);
+      }
+
+      if (
+        idStr.indexOf("dynamic") !== -1 ||
+        idStr.indexOf("opus") !== -1 ||
+        originStr.indexOf("dynamic") !== -1 ||
+        originStr.indexOf("opus") !== -1
+      ) {
+        return "https://www.bilibili.com/opus/" + String(fallbackOid);
+      }
+
+      if (idStr.indexOf("space") !== -1 || originStr.indexOf("space") !== -1) {
+        return "https://space.bilibili.com/" + String(fallbackOid);
+      }
+
+      if (
+        originStr.indexOf("vinfo") !== -1 ||
+        originStr.indexOf("video") !== -1 ||
+        idStr.indexOf("ugc-video") !== -1 ||
+        idStr.indexOf("video-detail") !== -1
+      ) {
+        return "https://www.bilibili.com/video/av" + String(fallbackOid);
+      }
     }
 
     return null;
@@ -210,7 +237,13 @@
       return null;
     }
     const form = parseFormBody(reqBody);
-    const cleanUrl = normalizeBiliUrl(form.share_content || "", form.oid || "", form.share_origin || "");
+    const cleanUrl = normalizeBiliUrl(
+      form.share_content || form.link || "",
+      form.oid || "",
+      form.share_origin || "",
+      form.share_id || "",
+      form.object_extra_fields || ""
+    );
     if (!cleanUrl) {
       return null;
     }
