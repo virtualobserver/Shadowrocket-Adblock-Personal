@@ -23,5 +23,6 @@ AND,((DOMAIN,mobile.twitter.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/.*\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://timeline 302
 
 [MITM]
-# 仅解密点击「打开应用」时的跳转域名，不影响正常在 Safari 浏览 x.com 或使用 X App
+# 开启 HTTP/2 MitM 多路复用，仅解密点击「打开应用」时的跳转域名，不影响正常浏览 x.com
+h2 = true
 hostname = %APPEND% m.x.com, mobile.x.com, mobile.twitter.com

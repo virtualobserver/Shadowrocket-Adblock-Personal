@@ -92,6 +92,20 @@
     return false;
   }
 
+  let modified = false;
+
+  // 过滤普通节点数组并在发生剔除时标记 modified
+  function filterNodeList(list) {
+    if (!Array.isArray(list)) {
+      return list;
+    }
+    const next = list.filter((node) => !isAdNode(node));
+    if (next.length !== list.length) {
+      modified = true;
+    }
+    return next;
+  }
+
   // 递归清洗容器 items 数组（支持 item.items 子列表）
   function filterContainerItems(items) {
     if (!Array.isArray(items)) {
@@ -100,6 +114,7 @@
     const kept = [];
     for (const item of items) {
       if (isAdContainerItem(item)) {
+        modified = true;
         continue;
       }
       if (item && Array.isArray(item.items)) {
@@ -121,18 +136,22 @@
     const kept = [];
     for (const card of cards) {
       if (!card || typeof card !== "object") {
+        kept.push(card);
         continue;
       }
       if (isAdNode(card)) {
+        modified = true;
         continue;
       }
       if (card.mblog && isAdNode(card.mblog)) {
+        modified = true;
         continue;
       }
       if (Array.isArray(card.card_group)) {
         card.card_group = filterCards(card.card_group);
         // 若卡片原本由 card_group 组成且过滤后已为空，则整张卡移除
         if (card.card_group.length === 0 && (card.card_type === 11 || card.card_type === 17)) {
+          modified = true;
           continue;
         }
       }
@@ -146,7 +165,7 @@
     if (!Array.isArray(datas)) {
       return datas;
     }
-    return datas.filter((item) => {
+    const next = datas.filter((item) => {
       if (!item || typeof item !== "object") {
         return true;
       }
@@ -158,6 +177,10 @@
       }
       return true;
     });
+    if (next.length !== datas.length) {
+      modified = true;
+    }
+    return next;
   }
 
   try {
@@ -170,17 +193,20 @@
     // 1. 清除顶层直接下发的广告字段
     if ("ad" in obj) {
       delete obj.ad;
+      modified = true;
     }
-    if (Array.isArray(obj.advertises)) {
+    if (Array.isArray(obj.advertises) && obj.advertises.length > 0) {
       obj.advertises = [];
+      modified = true;
     }
     if ("ad_info" in obj) {
       delete obj.ad_info;
+      modified = true;
     }
 
     // 2. 首页时间线 statuses 数组
     if (Array.isArray(obj.statuses)) {
-      obj.statuses = obj.statuses.filter((status) => !isAdNode(status));
+      obj.statuses = filterNodeList(obj.statuses);
     }
 
     // 3. 新版容器流 items 数组（首页混排流、详情流、发现流、个人页）
@@ -203,7 +229,7 @@
       obj.head_cards = filterCards(obj.head_cards);
     }
     if (Array.isArray(obj.recom_cards)) {
-      obj.recom_cards = obj.recom_cards.filter((c) => !isAdNode(c));
+      obj.recom_cards = filterNodeList(obj.recom_cards);
     }
     if (obj.trend && typeof obj.trend === "object" && Array.isArray(obj.trend.cards)) {
       obj.trend.cards = filterCards(obj.trend.cards);
@@ -220,15 +246,17 @@
       const ext = obj.detailInfo.extend;
       if ("ad" in ext) {
         delete ext.ad;
+        modified = true;
       }
-      if (Array.isArray(ext.advertises)) {
+      if (Array.isArray(ext.advertises) && ext.advertises.length > 0) {
         ext.advertises = [];
+        modified = true;
       }
       if (Array.isArray(ext.head_cards)) {
         ext.head_cards = filterCards(ext.head_cards);
       }
       if (Array.isArray(ext.recom_cards)) {
-        ext.recom_cards = ext.recom_cards.filter((c) => !isAdNode(c));
+        ext.recom_cards = filterNodeList(ext.recom_cards);
       }
       if (ext.trend && typeof ext.trend === "object" && Array.isArray(ext.trend.cards)) {
         ext.trend.cards = filterCards(ext.trend.cards);
@@ -238,7 +266,7 @@
     // 兼容部分接口将列表包裹在 data 对象下的结构
     if (obj.data && typeof obj.data === "object") {
       if (Array.isArray(obj.data.statuses)) {
-        obj.data.statuses = obj.data.statuses.filter((status) => !isAdNode(status));
+        obj.data.statuses = filterNodeList(obj.data.statuses);
       }
       if (Array.isArray(obj.data.items)) {
         obj.data.items = filterContainerItems(obj.data.items);
@@ -251,7 +279,11 @@
       }
     }
 
-    $done({ body: JSON.stringify(obj) });
+    if (modified) {
+      $done({ body: JSON.stringify(obj) });
+      return;
+    }
+    $done({});
   } catch (err) {
     // JSON 解析异常时安全放行原始响应，避免看微博白屏或闪退
     $done({});

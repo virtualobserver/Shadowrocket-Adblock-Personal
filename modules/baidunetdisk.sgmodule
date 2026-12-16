@@ -72,5 +72,6 @@ DOMAIN,mssdk.volces.com,REJECT
 BaiduNetdisk官方活动开屏去广告 = type=http-response,pattern=^https?:\/\/pan\.baidu\.com\/act\/api\/activityentry.*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/baidunetdisk_splash_adblock.js
 
 [MITM]
-# 对 pan.baidu.com 启用 HTTPS 解密，以覆盖活动开屏与网盘内置广告接口
+# 开启 HTTP/2 MitM 多路复用以降低延迟，仅对 pan.baidu.com 启用 HTTPS 解密
+h2 = true
 hostname = %APPEND% pan.baidu.com

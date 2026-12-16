@@ -3,54 +3,54 @@
  * 覆盖回答下方推荐广告、问题回答列表广告及首页推荐流广告，保留 /next 等正常占位字段。
  */
 
-"use strict";
+(function () {
+  "use strict";
 
-/**
- * 判断列表项是否为广告卡片
- * 注意：正常接口（如 /next）的 answer 项可能携带空占位 ad_info: { data: "" }，
- * 因此必须确认 ad_info 内存在 ad 或 adjson 才判定为广告。
- * @param {unknown} item 待检测的数据项
- * @returns {boolean} 是否为广告项
- */
-function isAdItem(item) {
-  if (!item || typeof item !== "object") {
+  /**
+   * 判断列表项是否为广告卡片
+   * 注意：正常接口（如 /next）的 answer 项可能携带空占位 ad_info: { data: "" }，
+   * 因此必须确认 ad_info 内存在 ad 或 adjson 才判定为广告。
+   * @param {unknown} item 待检测的数据项
+   * @returns {boolean} 是否为广告项
+   */
+  function isAdItem(item) {
+    if (!item || typeof item !== "object") {
+      return false;
+    }
+    if (item.type === "ad" || item.type === "feed_advert" || item.type === "advert") {
+      return true;
+    }
+    if (item.adjson) {
+      return true;
+    }
+    if (item.ad_info && typeof item.ad_info === "object" && (item.ad_info.ad || item.ad_info.adjson)) {
+      return true;
+    }
+    if (item.ad && typeof item.ad === "object") {
+      return true;
+    }
     return false;
   }
-  if (item.type === "ad" || item.type === "feed_advert" || item.type === "advert") {
-    return true;
-  }
-  if (item.adjson) {
-    return true;
-  }
-  if (item.ad_info && typeof item.ad_info === "object" && (item.ad_info.ad || item.ad_info.adjson)) {
-    return true;
-  }
-  if (item.ad && typeof item.ad === "object") {
-    return true;
-  }
-  return false;
-}
 
-/**
- * 过滤对象中指定数组字段里的广告项
- * @param {Record<string, unknown>} obj 响应 JSON 对象
- * @param {string} key 数组字段名
- * @returns {boolean} 是否移除了至少一项广告
- */
-function filterAdArray(obj, key) {
-  const list = obj[key];
-  if (!Array.isArray(list)) {
-    return false;
+  /**
+   * 过滤对象中指定数组字段里的广告项
+   * @param {Record<string, unknown>} obj 响应 JSON 对象
+   * @param {string} key 数组字段名
+   * @returns {boolean} 是否移除了至少一项广告
+   */
+  function filterAdArray(obj, key) {
+    const list = obj[key];
+    if (!Array.isArray(list)) {
+      return false;
+    }
+    const filtered = list.filter((item) => !isAdItem(item));
+    if (filtered.length === list.length) {
+      return false;
+    }
+    obj[key] = filtered;
+    return true;
   }
-  const filtered = list.filter((item) => !isAdItem(item));
-  if (filtered.length === list.length) {
-    return false;
-  }
-  obj[key] = filtered;
-  return true;
-}
 
-(function main() {
   try {
     const rawBody = typeof $response !== "undefined" ? $response.body : "";
     if (!rawBody) {

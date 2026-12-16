@@ -1,7 +1,7 @@
 // 百度网盘开屏与官方活动弹窗去广告脚本（适配 Shadowrocket http-response）
 // 适用接口：
-// 1. pan.baidu.com/act/api/activityentry*（官方活动开屏与营销弹窗）
-// 2. afd.baidu.com/afd/entry*（百度 AFD 开屏 action=query / action=update，主动返回空列表覆盖本地旧缓存）
+// 1. pan.baidu.com/act/api/activityentry*（主用：官方活动开屏与营销弹窗）
+// 2. afd.baidu.com/afd/entry*（备用兜底：afd.baidu.com 默认已在 [Rule] 层直接 REJECT，此处保留空列表覆盖逻辑以备调试）
 
 (function () {
   const rawBody = typeof $response !== "undefined" ? $response.body : "";

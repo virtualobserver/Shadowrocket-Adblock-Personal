@@ -16,24 +16,34 @@
       return;
     }
 
-    if ("max_time" in obj.data) {
+    let modified = false;
+
+    if ("max_time" in obj.data && obj.data.max_time !== 0) {
       obj.data.max_time = 0;
+      modified = true;
     }
-    if ("min_interval" in obj.data) {
+    if ("min_interval" in obj.data && obj.data.min_interval !== 86400) {
       obj.data.min_interval = 86400;
+      modified = true;
     }
-    if ("pull_interval" in obj.data) {
+    if ("pull_interval" in obj.data && obj.data.pull_interval !== 86400) {
       obj.data.pull_interval = 86400;
+      modified = true;
     }
 
     const arrayKeys = ["show", "list", "keep_ids", "event_list", "preload"];
     for (const key of arrayKeys) {
-      if (Array.isArray(obj.data[key])) {
+      if (Array.isArray(obj.data[key]) && obj.data[key].length > 0) {
         obj.data[key] = [];
+        modified = true;
       }
     }
 
-    $done({ body: JSON.stringify(obj) });
+    if (modified) {
+      $done({ body: JSON.stringify(obj) });
+      return;
+    }
+    $done({});
   } catch (err) {
     // 解析失败时安全兜底放行原始响应，避免影响 App 正常启动
     $done({});

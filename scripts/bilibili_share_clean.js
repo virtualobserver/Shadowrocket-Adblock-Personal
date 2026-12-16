@@ -274,32 +274,65 @@
     }
   }
 
+  // 剥离 URL 末尾可能粘连的英文收尾标点或未配对右括号，避免吞掉外层包裹符号
+  function splitTrailingPunct(matched) {
+    let core = matched;
+    let suffix = "";
+    while (core.length > 0) {
+      const last = core[core.length - 1];
+      if (last === "," || last === "." || last === ";" || last === "!" || last === "?" || last === "]") {
+        suffix = last + suffix;
+        core = core.slice(0, -1);
+        continue;
+      }
+      if (last === ")") {
+        const openCount = (core.match(/\(/g) || []).length;
+        const closeCount = (core.match(/\)/g) || []).length;
+        if (closeCount > openCount) {
+          suffix = last + suffix;
+          core = core.slice(0, -1);
+          continue;
+        }
+      }
+      break;
+    }
+    return { core: core, suffix: suffix };
+  }
+
   function cleanTextUrls(text, fallbackCleanUrl) {
     if (typeof text !== "string" || !text) {
       return { text: text, changed: false };
     }
     let changed = false;
 
-    // 先替换 b23.tv 链接
-    let next = text.replace(/https?:\/\/(?:www\.)?b23\.tv\/[^\s"'<>]+/gi, function (matched) {
-      const normalized = normalizeBiliUrl(matched, "", "");
-      const replacement = normalized || fallbackCleanUrl;
-      if (replacement && replacement !== matched) {
-        changed = true;
-        return replacement;
+    // 仅匹配合法 ASCII URL 字符，避免吞掉紧邻的中文文案或全角标点
+    let next = text.replace(
+      /https?:\/\/(?:www\.)?b23\.tv\/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]+/gi,
+      function (matched) {
+        const parts = splitTrailingPunct(matched);
+        const normalized = normalizeBiliUrl(parts.core, "", "");
+        const replacement = normalized || fallbackCleanUrl;
+        if (replacement && replacement !== parts.core) {
+          changed = true;
+          return replacement + parts.suffix;
+        }
+        return matched;
       }
-      return matched;
-    });
+    );
 
     // 再净化 bilibili.com 链接中的隐私追踪参数
-    next = next.replace(/https?:\/\/[a-z0-9.-]*bilibili\.com\/[^\s"'<>]+/gi, function (matched) {
-      const normalized = normalizeBiliUrl(matched, "", "");
-      if (normalized && normalized !== matched) {
-        changed = true;
-        return normalized;
+    next = next.replace(
+      /https?:\/\/[a-z0-9.-]*bilibili\.com\/[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]+/gi,
+      function (matched) {
+        const parts = splitTrailingPunct(matched);
+        const normalized = normalizeBiliUrl(parts.core, "", "");
+        if (normalized && normalized !== parts.core) {
+          changed = true;
+          return normalized + parts.suffix;
+        }
+        return matched;
       }
-      return matched;
-    });
+    );
 
     return { text: next, changed: changed };
   }

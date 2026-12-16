@@ -3,9 +3,10 @@
 #!category=去广告
 
 [Rule]
-# 阻断 QQ 音乐 QUIC (UDP 443) 流量，促使客户端回退到可解密的 HTTPS (TCP)
-AND,((DOMAIN-SUFFIX,y.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,tencentmusic.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+# 仅阻断需走 MITM 解密的 QQ 音乐接口域名 QUIC (UDP 443) 以回退至 HTTP/2 MitM；其余子域保留原生 HTTP/3
+AND,((DOMAIN,c.y.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,c6.y.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,music.y.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 
 # 拦截腾讯 HTTPDNS，防止客户端拿到 IP 直连广告域名绕过拦截
 DOMAIN,httpdns.kg.qq.com,REJECT
@@ -38,5 +39,6 @@ DOMAIN,us.l.qq.com,REJECT
 ^https?:\/\/(tmead|music)\.y\.qq\.com\/maproxy\/.* _ reject
 
 [MITM]
-# 仅对 QQ 音乐广告提示与闪屏接口域名启用 HTTPS 解密，不影响正常听歌与登录
+# 开启 HTTP/2 MitM 多路复用，仅对 QQ 音乐广告提示与闪屏接口域名启用 HTTPS 解密
+h2 = true
 hostname = %APPEND% c.y.qq.com, c6.y.qq.com, music.y.qq.com
