@@ -9,7 +9,7 @@
 | 模块文件 | 名称 | 主要拦截范围 |
 | --- | --- | --- |
 | `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 9 个模块 |
-| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅广告与相关推荐广告、阿里云 HTTPDNS 及视频/直播间分享链接去隐私化 |
+| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅、暂停广告与相关推荐广告、阿里云 HTTPDNS 及视频/直播间分享链接去隐私化 |
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
 | `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、吧内帖子列表（`frs/page`）与帖子内楼层 Protobuf 推广广告及 HTTPDNS |
 | `modules/twitter.sgmodule` | Twitter(X) Safari 拉起应用修复 | 修复 iOS Safari 打开推特/X 帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App |

@@ -1,8 +1,9 @@
-// B站视频播放页（View/View gRPC）去广告脚本（适配 Shadowrocket http-response）
+// B站视频播放页（View/View 与 View/PlayPause gRPC）去广告脚本（适配 Shadowrocket http-response）
 // 必须开启 requires-body=1,binary-body-mode=1,max-size=-1
 // 作用：
 // 1. 剔除 ViewReply 顶层 field 7（cm 商业广告区块，即播放器下方条幅广告）
 // 2. 剔除简介 Tab -> 相关推荐（Module type=28, field 22）中的商业广告卡片（RelateCard type=5/8 或含 field 6）
+// 3. 剔除视频暂停接口（View/PlayPause gRPC）中的暂停倒计时提示条与暂停广告主体（field 1/2/3），输出协议合法的空 gRPC 帧（保留未知非广告字段）
 
 (function () {
   function toUint8Array(raw) {
@@ -577,9 +578,15 @@
   }
 
   try {
+    const reqUrl =
+      typeof $request !== "undefined" && $request && typeof $request.url === "string"
+        ? $request.url
+        : "";
+    const isPlayPause = /\/bilibili\.app\.viewunite\.v1\.View\/PlayPause(?:$|\?)/i.test(reqUrl);
+
     const compFlag = raw[0];
     const msgLen = ((raw[1] << 24) | (raw[2] << 16) | (raw[3] << 8) | raw[4]) >>> 0;
-    if (5 + msgLen > raw.length) {
+    if (msgLen === 0 || 5 + msgLen > raw.length) {
       $done({});
       return;
     }
@@ -609,24 +616,45 @@
     let modified = false;
     const topChunks = [];
 
-    for (const tf of topFields) {
-      // 1. 直接跳过 ViewReply.cm (field 7)，消除播放器下方条幅广告与全局广告配置
-      if (tf.field === 7) {
-        modified = true;
-        continue;
-      }
-
-      // 2. 递归剔除简介相关推荐流中的商业广告卡片
-      if (tf.field === 5 && tf.wireType === 2) {
-        const cleanedTab = cleanTab(pbBytes.subarray(tf.valStart, tf.valEnd));
-        if (cleanedTab) {
-          modified = true;
-          topChunks.push(wrapField(5, cleanedTab));
-          continue;
+    if (isPlayPause) {
+      let hasPauseAd = false;
+      for (const tf of topFields) {
+        if (tf.field === 2 || tf.field === 3) {
+          hasPauseAd = true;
+          break;
         }
       }
 
-      topChunks.push(pbBytes.subarray(tf.start, tf.end));
+      if (hasPauseAd) {
+        for (const tf of topFields) {
+          // 跳过 PlayPause 广告触发标志(1)、倒计时提示条(2)与暂停广告主体容器(3)，保留其余未知非广告字段
+          if (tf.field === 1 || tf.field === 2 || tf.field === 3) {
+            modified = true;
+            continue;
+          }
+          topChunks.push(pbBytes.subarray(tf.start, tf.end));
+        }
+      }
+    } else {
+      for (const tf of topFields) {
+        // 1. 直接跳过 ViewReply.cm (field 7)，消除播放器下方条幅广告与全局广告配置
+        if (tf.field === 7) {
+          modified = true;
+          continue;
+        }
+
+        // 2. 递归剔除简介相关推荐流中的商业广告卡片
+        if (tf.field === 5 && tf.wireType === 2) {
+          const cleanedTab = cleanTab(pbBytes.subarray(tf.valStart, tf.valEnd));
+          if (cleanedTab) {
+            modified = true;
+            topChunks.push(wrapField(5, cleanedTab));
+            continue;
+          }
+        }
+
+        topChunks.push(pbBytes.subarray(tf.start, tf.end));
+      }
     }
 
     if (!modified) {
