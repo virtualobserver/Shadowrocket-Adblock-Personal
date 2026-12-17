@@ -24,7 +24,7 @@
     if (typeof obj.launch === "string" && obj.launch.trim()) {
       try {
         const launchObj = JSON.parse(obj.launch);
-        if (launchObj && typeof launchObj === "object" && Array.isArray(launchObj.ads)) {
+        if (launchObj && typeof launchObj === "object" && Array.isArray(launchObj.ads) && launchObj.ads.length > 0) {
           launchObj.ads = [];
           obj.launch = JSON.stringify(launchObj);
           modified = true;
@@ -32,22 +32,22 @@
       } catch (innerErr) {
         // launch 字段非合法 JSON 时忽略
       }
-    } else if (obj.launch && typeof obj.launch === "object" && Array.isArray(obj.launch.ads)) {
+    } else if (obj.launch && typeof obj.launch === "object" && Array.isArray(obj.launch.ads) && obj.launch.ads.length > 0) {
       obj.launch.ads = [];
       modified = true;
     }
 
-    if (Array.isArray(obj.ads)) {
+    if (Array.isArray(obj.ads) && obj.ads.length > 0) {
       obj.ads = [];
       modified = true;
     }
 
     // 2. 清空第三方开屏竞价 SDK 预加载列表并拉长刷新间隔（sdk/prefetch）
-    if (Array.isArray(obj.sdk)) {
+    if (Array.isArray(obj.sdk) && obj.sdk.length > 0) {
       obj.sdk = [];
       modified = true;
     }
-    if ("timer" in obj) {
+    if ("timer" in obj && obj.timer !== 86400) {
       obj.timer = 86400;
       modified = true;
     }

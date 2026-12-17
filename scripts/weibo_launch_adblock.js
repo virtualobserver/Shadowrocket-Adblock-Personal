@@ -14,30 +14,62 @@
     const jsonText = hasOkSuffix ? rawBody.slice(0, -2) : rawBody;
     const obj = JSON.parse(jsonText);
 
-    if (obj && typeof obj === "object") {
-      if (
-        "background_interval" in obj ||
-        "last_ad_show_interval" in obj ||
-        "foreground_req_preload" in obj
-      ) {
-        // 新版 bootpreload.uve.weibo.com/v2/ad/preload 接口：返回合法空广告列表以覆盖清空本地磁盘旧缓存
-        obj.background_interval = 604800;
-        obj.last_ad_show_interval = 604800;
-        obj.foreground_req_preload = false;
-        obj.ads = [];
-      } else {
-        // 旧版 sdkad.php / wbpullad.lua 接口：拉长后台切回冷却时间并清空广告列表
-        obj.background_delay_display_time = 604800;
-        obj.show_push_splash_ad = false;
-        obj.ads = [];
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+      $done({});
+      return;
+    }
 
-        if (obj.cached_ad && typeof obj.cached_ad === "object") {
-          obj.cached_ad.ads = [];
-        }
-        if (obj.data && typeof obj.data === "object" && Array.isArray(obj.data.ads)) {
-          obj.data.ads = [];
-        }
+    let modified = false;
+
+    if (
+      "background_interval" in obj ||
+      "last_ad_show_interval" in obj ||
+      "foreground_req_preload" in obj
+    ) {
+      // 新版 bootpreload.uve.weibo.com/v2/ad/preload 接口：返回合法空广告列表以覆盖清空本地磁盘旧缓存
+      if (obj.background_interval !== 604800) {
+        obj.background_interval = 604800;
+        modified = true;
       }
+      if (obj.last_ad_show_interval !== 604800) {
+        obj.last_ad_show_interval = 604800;
+        modified = true;
+      }
+      if (obj.foreground_req_preload !== false) {
+        obj.foreground_req_preload = false;
+        modified = true;
+      }
+      if (!Array.isArray(obj.ads) || obj.ads.length > 0) {
+        obj.ads = [];
+        modified = true;
+      }
+    } else {
+      // 旧版 sdkad.php / wbpullad.lua 接口：拉长后台切回冷却时间并清空广告列表
+      if (obj.background_delay_display_time !== 604800) {
+        obj.background_delay_display_time = 604800;
+        modified = true;
+      }
+      if (obj.show_push_splash_ad !== false) {
+        obj.show_push_splash_ad = false;
+        modified = true;
+      }
+      if (Array.isArray(obj.ads) && obj.ads.length > 0) {
+        obj.ads = [];
+        modified = true;
+      }
+      if (obj.cached_ad && typeof obj.cached_ad === "object" && Array.isArray(obj.cached_ad.ads) && obj.cached_ad.ads.length > 0) {
+        obj.cached_ad.ads = [];
+        modified = true;
+      }
+      if (obj.data && typeof obj.data === "object" && Array.isArray(obj.data.ads) && obj.data.ads.length > 0) {
+        obj.data.ads = [];
+        modified = true;
+      }
+    }
+
+    if (!modified) {
+      $done({});
+      return;
     }
 
     const outBody = JSON.stringify(obj) + (hasOkSuffix ? "OK" : "");

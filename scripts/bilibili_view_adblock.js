@@ -1,4 +1,4 @@
-// B站视频播放页（View/View 与 View/PlayPause gRPC）去广告脚本（适配 Shadowrocket http-response）
+// B站视频播放页（View/View 与 View/PlayPause gRPC）纯去广告脚本（适配 Shadowrocket http-response）
 // 必须开启 requires-body=1,binary-body-mode=1,max-size=-1
 // 作用：
 // 1. 剔除 ViewReply 顶层 field 7（cm 商业广告区块，即播放器下方条幅广告）
@@ -568,7 +568,7 @@
   }
 
   // =========================================================================
-  // 主流程入口：解析 gRPC 帧 -> 解压 -> 剔除广告 -> 重封装未压缩 gRPC 帧
+  // 主流程入口：解析 gRPC 帧 -> 解压 -> 剔除商业广告 -> 重封装未压缩 gRPC 帧
   // =========================================================================
 
   const raw = toUint8Array(typeof $response !== "undefined" ? $response.body : null);
@@ -580,9 +580,9 @@
   try {
     const reqUrl =
       typeof $request !== "undefined" && $request && typeof $request.url === "string"
-        ? $request.url
+        ? $request.url.trim()
         : "";
-    const isPlayPause = /\/bilibili\.app\.viewunite\.v1\.View\/PlayPause(?:$|\?)/i.test(reqUrl);
+    const isPlayPause = /\/bilibili\.app\.viewunite\.v1\.View\/PlayPause(?:$|[/?#])/i.test(reqUrl);
 
     const compFlag = raw[0];
     const msgLen = ((raw[1] << 24) | (raw[2] << 16) | (raw[3] << 8) | raw[4]) >>> 0;

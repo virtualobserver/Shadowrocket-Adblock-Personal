@@ -1,19 +1,17 @@
-#!name=Bilibili 去广告与隐私净化
-#!desc=拦截 B 站开屏、视频播放页条幅广告、暂停广告与相关推荐广告、HTTPDNS 及分享链接去隐私化（基于实测抓包）
+#!name=Bilibili 去广告
+#!desc=拦截 B 站开屏广告、视频播放页条幅广告、暂停广告、相关推荐流商业广告及 HTTPDNS（基于实测抓包）
 #!category=去广告
 
 [Rule]
-# 仅阻断需走 MITM 解密的 B 站接口域名 QUIC (UDP 443)，回退至 HTTP/2 MitM；其余子域与视频 CDN 保留原生 HTTP/3
+# 仅阻断需走 MITM 解密的 B 站广告相关接口域名 QUIC (UDP 443)，回退至 HTTP/2 MitM；其余子域与视频 CDN 保留原生 HTTP/3
 AND,((DOMAIN,app.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,app.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,app.biliapi.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN,api.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN,api.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.biliapi.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 
-# 拦截 B 站 HTTPDNS，防止客户端通过 IP 直连绕过域名规则与 MITM（导致分享与开屏脚本失效）
+# 拦截 B 站 HTTPDNS，防止客户端通过 IP 直连绕过域名规则与 MITM（导致开屏与播放页脚本失效）
 DOMAIN,httpdns.bilivideo.com,REJECT
 IP-CIDR,122.9.13.79/32,REJECT,no-resolve
 IP-CIDR,122.9.15.129/32,REJECT,no-resolve
@@ -36,15 +34,11 @@ DOMAIN,impression.biligame.com,REJECT
 # 1. 开屏广告接口返回合法空排期与空 keep_ids，强制覆盖清空本地缓存的开屏素材
 Bilibili开屏去广告 = type=http-response,pattern=^https?:\/\/app\.bili(bili\.com|api\.net|api\.com)\/x\/v2\/splash\/(list|show|pull|event\/list2?|brand\/list)(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_splash_adblock.js
 
-# 2. 剔除视频播放页（View/View gRPC）条幅与相关推荐广告，及视频暂停广告（View/PlayPause gRPC）
+# 2. 剔除视频播放页（View/View gRPC）条幅与相关推荐商业广告，及视频暂停广告（View/PlayPause gRPC）
 Bilibili播放页去广告 = type=http-response,pattern=^https?:\/\/(grpc|app)\.bili(api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/(View|PlayPause)(\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_view_adblock.js
-
-# 3. 点击分享时先记录请求体中的干净视频链接，再在响应中替换带追踪参数的 b23.tv 短链
-Bilibili分享链接记录 = type=http-request,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
-Bilibili分享链接去隐私 = type=http-response,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
 
 [MITM]
 # 必须开启 HTTP/2 解密以支持 grpc.biliapi.net，防止 gRPC 降级卡顿
 h2 = true
-# 仅对 B 站开屏、分享与播放页接口域名启用 HTTPS 解密，不影响微信、iCloud 等其他 App
-hostname = %APPEND% app.bilibili.com, app.biliapi.net, app.biliapi.com, api.bilibili.com, api.biliapi.net, grpc.biliapi.net, grpc.biliapi.com, grpc.bilibili.com
+# 仅对 B 站开屏与视频播放页去广告所需的接口域名启用 HTTPS 解密
+hostname = %APPEND% app.bilibili.com, app.biliapi.net, app.biliapi.com, grpc.biliapi.net, grpc.biliapi.com, grpc.bilibili.com

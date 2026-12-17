@@ -1,5 +1,5 @@
 #!name=个人去广告合集
-#!desc=已自动聚合 9 个模块（百度网盘 去开屏广告、Bilibili 去广告与隐私净化、通用防误点广告跳转（安全版）、网易云音乐 去开屏广告、QQ音乐 去开屏广告、百度贴吧 去广告、Twitter(X) Safari 拉起应用修复、微博 去广告、知乎 去广告），更新时间 2026-12-16 12:26:34
+#!desc=已自动聚合 9 个模块（百度网盘 去开屏广告、Bilibili 去广告、通用防误点广告跳转（安全版）、网易云音乐 去开屏广告、QQ音乐 去开屏广告、百度贴吧 去广告、Twitter(X) Safari 拉起应用修复、微博 去广告、知乎 去广告），更新时间 2026-12-17 16:11:09
 #!category=去广告
 
 [Rule]
@@ -47,8 +47,6 @@ DOMAIN,mssdk.volces.com,REJECT
 AND,((DOMAIN,app.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,app.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,app.biliapi.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN,api.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN,api.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.biliapi.net),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.biliapi.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,grpc.bilibili.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
@@ -77,7 +75,7 @@ DOMAIN,mi.gdt.qq.com,REJECT
 DOMAIN,v.gdt.qq.com,REJECT
 DOMAIN,ad.zijieapi.com,REJECT
 DOMAIN,ad.partner.gifshow.com,REJECT
-AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,music.163.com),(DOMAIN-KEYWORD,interface),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 DOMAIN,httpdns.music.163.com,REJECT
 DOMAIN,music.httpdns.c.163.com,REJECT
 DOMAIN,httpdns.n.netease.com,REJECT
@@ -120,7 +118,9 @@ AND,((DOMAIN,api.weibo.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,api.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mapi.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mapi.weibo.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,bootpreload.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,sdkapp.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,wbapp.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 DOMAIN,adstrategy.biz.weibo.com,REJECT
 DOMAIN,kad.biz.weibo.com,REJECT
 DOMAIN,adimg.uve.weibo.com,REJECT
@@ -162,7 +162,7 @@ DOMAIN,tracking.xrxx365.com,REJECT
 ^https?:\/\/interface\d*\.music\.163\.com\/(e|we|x)?api\/ocpc\/ad\/.* _ reject-dict
 ^https?:\/\/c6?\.y\.qq\.com\/tips\/fcgi-bin\/fcg_get_advert\.fcg.* _ reject
 ^https?:\/\/c6?\.y\.qq\.com\/splcloud\/fcgi-bin\/p\.fcg.* _ reject-dict
-^https?:\/\/(tmead|music)\.y\.qq\.com\/maproxy\/.* _ reject
+^https?:\/\/music\.y\.qq\.com\/maproxy\/.* _ reject
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/f\/ad\/getSplashAd.* _ reject-dict
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(f\/ad\/(?!getSplashAd)|b\/ad\/).* _ reject
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/ad(New)?Log.* _ reject
@@ -180,8 +180,6 @@ DOMAIN,tracking.xrxx365.com,REJECT
 BaiduNetdisk官方活动开屏去广告 = type=http-response,pattern=^https?:\/\/pan\.baidu\.com\/act\/api\/activityentry.*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/baidunetdisk_splash_adblock.js
 Bilibili开屏去广告 = type=http-response,pattern=^https?:\/\/app\.bili(bili\.com|api\.net|api\.com)\/x\/v2\/splash\/(list|show|pull|event\/list2?|brand\/list)(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_splash_adblock.js
 Bilibili播放页去广告 = type=http-response,pattern=^https?:\/\/(grpc|app)\.bili(api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/(View|PlayPause)(\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_view_adblock.js
-Bilibili分享链接记录 = type=http-request,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
-Bilibili分享链接去隐私 = type=http-response,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
 Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/f\/excellent\/personalized.*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
 Tieba进吧列表去广告 = type=http-response,pattern=^https?:\/\/(tiebac|c\.tieba|tieba)\.baidu\.com\/c\/f\/frs\/(page|threadlist).*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_frs_adblock.js
 Weibo开屏去广告 = type=http-response,pattern=^https?:\/\/((sdk|wb)app\.uve\.weibo\.com\/(interface\/sdk\/sdkad\.php|wbapplua\/wbpullad\.lua)|bootpreload\.uve\.weibo\.com\/v2\/ad\/preload).*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_launch_adblock.js
@@ -191,4 +189,4 @@ Zhihu全站去广告 = type=http-response,pattern=^https?:\/\/(api|www)\.zhihu\.
 
 [MITM]
 h2 = true
-hostname = %APPEND% pan.baidu.com, app.bilibili.com, app.biliapi.net, app.biliapi.com, api.bilibili.com, api.biliapi.net, grpc.biliapi.net, grpc.biliapi.com, grpc.bilibili.com, interface.music.163.com, interface*.music.163.com, c.y.qq.com, c6.y.qq.com, music.y.qq.com, tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, m.x.com, mobile.x.com, mobile.twitter.com, api.weibo.cn, api.weibo.com, mapi.weibo.com, mapi.weibo.cn, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, api.zhihu.com, www.zhihu.com
+hostname = %APPEND% pan.baidu.com, app.bilibili.com, app.biliapi.net, app.biliapi.com, grpc.biliapi.net, grpc.biliapi.com, grpc.bilibili.com, interface.music.163.com, interface*.music.163.com, c.y.qq.com, c6.y.qq.com, music.y.qq.com, tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, m.x.com, mobile.x.com, mobile.twitter.com, api.weibo.cn, api.weibo.com, mapi.weibo.com, mapi.weibo.cn, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, api.zhihu.com, www.zhihu.com

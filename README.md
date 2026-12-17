@@ -1,15 +1,17 @@
 # Shadowrocket 个人去广告模块合集
 
-自用的 Shadowrocket iOS 去广告模块仓库，包含一键聚合总模块 `all.sgmodule` 与各 App 独立模块，配套经过真机抓包验证的本地/响应体改写脚本，支持直接通过 GitHub Raw 链接订阅更新。
+自用的 Shadowrocket iOS 去广告与增强模块仓库，包含一键聚合总模块 `all.sgmodule`、独立按需订阅的 `Bilibili增强模块` 与各 App 独立去广告模块，配套经过真机抓包验证的响应体改写脚本，支持直接通过 GitHub Raw 链接订阅更新。
 
 ---
 
 ## 一、支持模块一览
 
+### 1. 去广告总合集与子模块
+
 | 模块文件 | 名称 | 主要拦截范围 |
 | --- | --- | --- |
-| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合以下全部 9 个模块 |
-| `modules/bilibili.sgmodule` | Bilibili 去广告与隐私净化 | B 站开屏（覆盖本地缓存）、视频播放页条幅、暂停广告与相关推荐广告、阿里云 HTTPDNS 及视频/直播间分享链接去隐私化 |
+| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合下方 9 个去广告与链接修复模块（**不含**独立增强模块 `bilibili_enhance.sgmodule`） |
+| `modules/bilibili.sgmodule` | Bilibili 去广告 | B 站开屏广告（覆盖本地缓存）、视频播放页条幅广告、暂停广告、相关推荐流商业广告及阿里云 HTTPDNS |
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
 | `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、吧内帖子列表（`frs/page`）与帖子内楼层 Protobuf 推广广告及 HTTPDNS |
 | `modules/twitter.sgmodule` | Twitter(X) Safari 拉起应用修复 | 修复 iOS Safari 打开推特/X 帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App |
@@ -19,16 +21,26 @@
 | `modules/baidunetdisk.sgmodule` | 百度网盘 去开屏广告 | 百度自有 AFD 开屏域名级拦截（`afd.baidu.com` `REJECT`）、官方活动开屏弹窗（脚本清除 `pan.baidu.com/act/api/activityentry`）与 12+ 家竞价 SDK |
 | `modules/zhihu.sgmodule` | 知乎 去广告 | 知乎开屏、第三方竞价 SDK 预加载、问题页回答列表广告、回答下方推荐广告、首页推荐流广告及 HTTPDNS |
 
+### 2. 独立功能增强模块（不合入 `all.sgmodule`，按需单独订阅）
+
+| 模块文件 | 名称 | 功能范围 |
+| --- | --- | --- |
+| `modules/bilibili_enhance.sgmodule` | Bilibili增强模块 | 视频内三连/关注/充电/投票/评分互动去弹窗与云视听活动角标清理、视频/动态/直播与评论分享链接去隐私化（替换 `b23.tv` 追踪短链）、直播间去个人 UID 水印、已注销账号主页残存公开数据还原（可与 `all.sgmodule` 同时开启，互不冲突） |
+
 ---
 
 ## 二、订阅地址
 
-### 1. 总合集订阅（推荐只订阅这一个）
+### 1. 个人去广告合集（推荐必装）
 - **GitHub Raw**：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/all.sgmodule`
 - **jsDelivr 加速（可选）**：`https://cdn.jsdelivr.net/gh/virtualobserver/Shadowrocket-Adblock-Personal@main/all.sgmodule`
 
-### 2. 各 App 独立模块订阅（按需单选时使用）
-- Bilibili：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili.sgmodule`
+### 2. 独立增强模块（按需额外订阅，可与个人去广告合集同时开启）
+- **Bilibili增强模块（GitHub Raw）**：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili_enhance.sgmodule`
+- **Bilibili增强模块（jsDelivr 加速）**：`https://cdn.jsdelivr.net/gh/virtualobserver/Shadowrocket-Adblock-Personal@main/modules/bilibili_enhance.sgmodule`
+
+### 3. 各 App 独立去广告模块订阅（不装总合集、按需单选时使用）
+- Bilibili 去广告：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili.sgmodule`
 - 通用防误点：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/common_ad_redirect.sgmodule`
 - 百度贴吧：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/tieba.sgmodule`
 - Twitter(X) Safari 拉起应用修复：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/twitter.sgmodule`
@@ -48,14 +60,14 @@
 
 ### 1. 添加并开启模块
 1. 打开 Shadowrocket → 底部 **「配置」** → **「模块」** → 右上角 **「+」**。
-2. 粘贴上方的 `all.sgmodule` 订阅地址。
-3. 确认模块列表中的 **「个人去广告合集」** 右侧开关已打开。
+2. 粘贴上方的 `all.sgmodule` 订阅地址（如需 B 站视频去弹窗、分享去隐私、直播去水印及注销主页还原，可再点 **「+」** 添加 `modules/bilibili_enhance.sgmodule`）。
+3. 确认模块列表中的 **「个人去广告合集」**（及可选的 **「Bilibili增强模块」**）右侧开关已打开。
 
 ### 2. 开启 HTTPS 解密并安装、完全信任 CA 证书（最关键）
 开屏与信息流接口几乎全部走 HTTPS，**不开启 HTTPS 解密或不在系统里信任证书，所有 `[URL Rewrite]` 与 `[Script]` 都不会生效**。
 
 1. **找准入口位置**：在 Shadowrocket 底部 **「配置」** 页面 → 点击你当前正在使用配置文件右侧的 **`(i)`** 图标 → 找到 **「HTTPS 解密」**（注意：该开关**不在**底部「设置」页面里）。
-2. 打开 **「HTTPS 解密」** 并确认 **「HTTP/2」** 开关开启（以支持 B 站 gRPC 播放页去广告） → 点击 **「生成新的 CA 证书」** → 点击 **「安装证书」**。
+2. 打开 **「HTTPS 解密」** 并确认 **「HTTP/2」** 开关开启（以支持 B 站 gRPC 播放页去广告与弹窗净化） → 点击 **「生成新的 CA 证书」** → 点击 **「安装证书」**。
 3. 打开 iPhone 系统 **「设置」** → 点顶部的 **「已下载描述文件」**（或进入 **通用 → VPN 与设备管理**）完成安装。
 4. **切勿遗漏系统完全信任**：打开 iPhone 系统 **「设置」→「通用」→「关于本机」→ 最底部「证书信任设置」** → 打开 Shadowrocket 根证书右侧的开关。
    > 若只安装了描述文件但忘记打开「证书信任设置」，访问相关网页会提示「此连接非私人连接」，同时 App 内的脚本改写也会全部失效。
@@ -87,10 +99,11 @@
 Shadowrocket-Adblock-Personal/
 ├── .gitignore
 ├── README.md
-├── all.sgmodule                           # 一键聚合总模块（Shadowrocket 订阅这一个即可）
-├── modules/                               # 按 App 拆分的独立模块
+├── all.sgmodule                           # 一键聚合去广告总模块（不含 bilibili_enhance.sgmodule）
+├── modules/                               # 独立模块（含独立增强模块与各 App 单模块）
 │   ├── baidunetdisk.sgmodule
-│   ├── bilibili.sgmodule
+│   ├── bilibili.sgmodule                  # Bilibili 纯去广告模块
+│   ├── bilibili_enhance.sgmodule          # Bilibili增强模块（独立订阅，不合入 all.sgmodule）
 │   ├── common_ad_redirect.sgmodule
 │   ├── neteasemusic.sgmodule
 │   ├── qqmusic.sgmodule
@@ -100,7 +113,10 @@ Shadowrocket-Adblock-Personal/
 │   └── zhihu.sgmodule
 └── scripts/                               # 配套响应体改写 JS 脚本（均已配置 max-size=-1）
     ├── baidunetdisk_splash_adblock.js
+    ├── bilibili_grpc_enhance.js
+    ├── bilibili_live_adblock.js
     ├── bilibili_share_clean.js
+    ├── bilibili_space_restore.js
     ├── bilibili_splash_adblock.js
     ├── bilibili_view_adblock.js
     ├── tieba_frs_adblock.js

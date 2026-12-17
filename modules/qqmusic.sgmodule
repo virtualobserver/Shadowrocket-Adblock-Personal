@@ -36,7 +36,7 @@ DOMAIN,us.l.qq.com,REJECT
 # 拦截 QQ 音乐自有开屏及广告提示接口（需开启 Shadowrocket HTTPS 解密）
 ^https?:\/\/c6?\.y\.qq\.com\/tips\/fcgi-bin\/fcg_get_advert\.fcg.* _ reject
 ^https?:\/\/c6?\.y\.qq\.com\/splcloud\/fcgi-bin\/p\.fcg.* _ reject-dict
-^https?:\/\/(tmead|music)\.y\.qq\.com\/maproxy\/.* _ reject
+^https?:\/\/music\.y\.qq\.com\/maproxy\/.* _ reject
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，仅对 QQ 音乐广告提示与闪屏接口域名启用 HTTPS 解密

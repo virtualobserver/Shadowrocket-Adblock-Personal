@@ -20,14 +20,14 @@
     let modified = false;
 
     // 1. 清除官方活动开屏与弹窗列表（activityentry）
-    if (Array.isArray(obj.popup_list)) {
+    if (Array.isArray(obj.popup_list) && obj.popup_list.length > 0) {
       obj.popup_list = [];
       modified = true;
     }
 
     // 2. 清除百度 AFD 开屏广告并关闭热启动开屏（afd/entry）
     if (obj.res && typeof obj.res === "object") {
-      if (Array.isArray(obj.res.ad)) {
+      if (Array.isArray(obj.res.ad) && obj.res.ad.length > 0) {
         obj.res.ad = [];
         modified = true;
       }
@@ -41,11 +41,17 @@
               if (!extInfo.freq || typeof extInfo.freq !== "object") {
                 extInfo.freq = {};
               }
-              extInfo.freq.hot_switch = 0;
-              extInfo.freq.hot_splash_max_count = 0;
-              extInfo.freq.hot_background_time = 604800;
-              obj.res.splash.src_ext_info = JSON.stringify(extInfo);
-              modified = true;
+              if (
+                extInfo.freq.hot_switch !== 0 ||
+                extInfo.freq.hot_splash_max_count !== 0 ||
+                extInfo.freq.hot_background_time !== 604800
+              ) {
+                extInfo.freq.hot_switch = 0;
+                extInfo.freq.hot_splash_max_count = 0;
+                extInfo.freq.hot_background_time = 604800;
+                obj.res.splash.src_ext_info = JSON.stringify(extInfo);
+                modified = true;
+              }
             }
           } catch (innerErr) {
             // src_ext_info 解析异常时忽略，保留主广告数组清空结果

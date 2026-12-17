@@ -184,7 +184,7 @@
             }
           }
           const cleanQuery = kept.length > 0 ? "?" + kept.join("&") : "";
-          return parsed.origin + parsed.pathname + cleanQuery;
+          return parsed.origin + parsed.pathname + cleanQuery + parsed.hash;
         }
       }
     }

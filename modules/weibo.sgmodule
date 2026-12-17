@@ -8,7 +8,9 @@ AND,((DOMAIN,api.weibo.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,api.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mapi.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mapi.weibo.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,bootpreload.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,sdkapp.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN,wbapp.uve.weibo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 
 # 拦截新浪与微博纯广告域名（bootpreload.uve.weibo.com 改由下方脚本返回空列表覆盖本地缓存）
 DOMAIN,adstrategy.biz.weibo.com,REJECT
