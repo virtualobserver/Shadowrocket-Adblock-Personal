@@ -3,7 +3,7 @@
 // 作用：
 // 1. 当正常账号访问 /x/v2/space 或 /x/v2/space/archive/cursor 返回 code === 0（且非空）时直接原样透传
 // 2. 当已注销账号返回 -404 时，并发查询免登录公开接口（名片统计、投稿列表、公开收藏夹、追番、最近点赞、直播间）
-//    按 B 站 iOS /x/v2/space 协议结构还原主页数据，并支持投稿列表无限下拉翻页
+//    按 B 站 iOS /x/v2/space 协议结构还原主页与「动态」Tab（复用原生 Dynamic/DynSpace 加载残存动态），并支持投稿列表无限下拉翻页
 
 (function () {
   const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15";
@@ -642,7 +642,10 @@
         has_digital_asset: false,
       };
 
-      const tab2 = [{ title: "主页", param: "home", icon: "" }];
+      const tab2 = [
+        { title: "主页", param: "home", icon: "" },
+        { title: "动态", param: "dynamic", icon: "" },
+      ];
       if (archiveItems.length > 0 || archiveCount > 0) {
         tab2.push({
           title: "投稿",
@@ -700,7 +703,7 @@
             coin: false,
             like: likeItems.length > 0,
             community: false,
-            dynamic: false,
+            dynamic: true,
             audios: false,
             shop: false,
             mall: false,
