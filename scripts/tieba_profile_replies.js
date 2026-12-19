@@ -668,12 +668,14 @@
       ".sr-dark .sr-tb-deltag{background:rgba(248,113,113,.15);color:#f87171;}",
       ".sr-tb-time{font-size:11px;color:var(--sr-sub);white-space:nowrap;flex-shrink:0;}",
       ".sr-tb-text{font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap;margin:0 0 8px;color:var(--sr-text);}",
-      ".sr-tb-replyto{color:var(--sr-accent-text);font-weight:500;margin-right:2px;}",
+      ".sr-tb-replyto{color:var(--sr-accent-text);font-weight:500;margin-right:4px;}",
       ".sr-tb-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}",
       ".sr-tb-img{width:84px;height:84px;object-fit:cover;border-radius:8px;background:var(--sr-quote);cursor:pointer;}",
-      ".sr-tb-quote{display:block;text-decoration:none;background:var(--sr-quote);border-radius:9px;padding:8px 10px;color:var(--sr-sub);font-size:12px;line-height:1.48;-webkit-tap-highlight-color:transparent;}",
-      ".sr-tb-qreply{margin-bottom:4px;color:var(--sr-sub);word-break:break-word;}",
-      ".sr-tb-qtitle{color:var(--sr-text);font-weight:500;word-break:break-word;}",
+      ".sr-tb-quote{display:block;text-decoration:none;background:var(--sr-quote);border-radius:9px;padding:8px 10px;color:var(--sr-sub);font-size:12px;line-height:1.5;-webkit-tap-highlight-color:transparent;}",
+      ".sr-tb-qreply{margin-bottom:6px;padding-left:8px;border-left:2.5px solid rgba(125,131,143,.38);color:var(--sr-sub);word-break:break-word;}",
+      ".sr-tb-quser{color:var(--sr-text);opacity:.82;font-weight:500;margin-right:2px;}",
+      ".sr-tb-qtitle{display:flex;align-items:baseline;gap:6px;color:var(--sr-text);font-weight:500;word-break:break-word;}",
+      ".sr-tb-qlabel{flex-shrink:0;font-size:10px;font-weight:600;line-height:1.4;padding:1px 5px;border-radius:4px;background:rgba(125,131,143,.16);color:var(--sr-sub);}",
       ".sr-tb-foot{text-align:center;padding:8px 0 14px;}",
       ".sr-tb-more{border:none;background:var(--sr-card);color:var(--sr-accent-text);border:1px solid var(--sr-border);font-size:13px;font-weight:500;padding:9px 26px;border-radius:999px;cursor:pointer;}",
       ".sr-tb-more:disabled{opacity:.55;}",
@@ -858,6 +860,10 @@
     box.classList.add("open");
   }
 
+  function cleanDisplayTitle(raw) {
+    return String(raw || "").replace(/^(?:回复\\s*[：:]\\s*)+/i, "").trim();
+  }
+
   function renderCardHtml(item) {
     var hasImgs = Array.isArray(item.images) && item.images.length > 0;
     var imgsHtml = "";
@@ -869,15 +875,29 @@
       imgsHtml += "</div>";
     }
 
+    var cleanTitle = cleanDisplayTitle(item.threadTitle);
+    var cleanQUser = String(item.quotaUser || "").replace(/^@+/, "").trim();
+    if (cleanQUser === "-") cleanQUser = "";
+    var cleanQContent = String(item.quotaContent || "").trim();
+
     var quoteHtml = "";
-    if (item.threadTitle || item.quotaContent) {
+    if (cleanTitle || cleanQContent) {
       quoteHtml += "<div class='sr-tb-quote'>";
-      if (item.quotaContent) {
-        var qPrefix = item.quotaUser ? "回复 @" + item.quotaUser + "：" : "引用：";
-        quoteHtml += "<div class='sr-tb-qreply'>" + escapeHtml(qPrefix + item.quotaContent) + "</div>";
+      if (cleanQContent) {
+        var qUserHtml = cleanQUser
+          ? "<span class='sr-tb-quser'>@" + escapeHtml(cleanQUser) + "：</span>"
+          : "";
+        quoteHtml +=
+          "<div class='sr-tb-qreply'" + (!cleanTitle ? " style='margin-bottom:0'" : "") + ">" +
+            qUserHtml + escapeHtml(cleanQContent) +
+          "</div>";
       }
-      if (item.threadTitle) {
-        quoteHtml += "<div class='sr-tb-qtitle'>原帖：" + escapeHtml(item.threadTitle) + "</div>";
+      if (cleanTitle) {
+        quoteHtml +=
+          "<div class='sr-tb-qtitle'>" +
+            "<span class='sr-tb-qlabel'>主帖</span>" +
+            "<span>" + escapeHtml(cleanTitle) + "</span>" +
+          "</div>";
       }
       quoteHtml += "</div>";
     }
@@ -912,12 +932,14 @@
         "</div>";
     }
 
-    var showReplyTo = item.replyTo && item.replyTo !== item.quotaUser ? String(item.replyTo) : "";
+    var rawReplyTo = String(item.replyTo || "").replace(/^@+/, "").trim();
+    if (rawReplyTo === "-") rawReplyTo = "";
+    var showReplyTo = rawReplyTo && rawReplyTo !== cleanQUser ? rawReplyTo : "";
     var bodyStr = String(item.text || "");
     var textHtml = "";
     if (bodyStr || showReplyTo || !hasImgs) {
       var innerText =
-        (showReplyTo ? "<span class='sr-tb-replyto'>回复 @" + escapeHtml(showReplyTo) + "：</span>" : "") +
+        (showReplyTo ? "<span class='sr-tb-replyto'>@" + escapeHtml(showReplyTo) + "</span>" : "") +
         escapeHtml(bodyStr || (hasImgs ? "" : "[非文本内容]"));
       textHtml = "<p class='sr-tb-text'>" + innerText + "</p>";
     }
@@ -1855,11 +1877,11 @@
 
       const fType = String(frag.type || "");
       const text = String(frag.text || "");
+      const rawImg = String(frag.origin_src || frag.big_cdn_src || frag.cdn_src || frag.src || "");
       if (fType === "2") {
         const emo = String(frag.c || text);
         if (emo) textParts.push("[" + emo + "]");
-      } else if (fType === "3") {
-        const rawImg = String(frag.origin_src || frag.big_cdn_src || frag.cdn_src || frag.src || "");
+      } else if (fType === "3" || (rawImg && (!text || text === "[图片]"))) {
         if (rawImg) {
           images.push(toHttpsUrl(rawImg));
         } else {
@@ -2006,16 +2028,21 @@
     );
   }
 
-  // 拆分第三方 API 统一的 "回复 <目标昵称> :<真实正文>" 模板字符串
+  // 剥离贴吧官方接口在回帖标题前自动拼接的 "回复：" / "回复:" 前缀，避免出现 "原帖：回复：..." 套娃
+  function cleanThreadTitle(rawTitle) {
+    return String(rawTitle || "").replace(/^(?:回复\s*[：:]\s*)+/i, "").trim();
+  }
+
+  // 拆分贴吧/第三方 API 的 "回复 <目标昵称> :<真实正文>" 模板字符串（同时清洗无用户名账号残留的空 "@"）
   function splitThirdPartyReplyContent(rawContent, selfNick) {
     const raw = String(rawContent || "").trim();
     const m = raw.match(/^回复\s+(.+?)\s:([\s\S]*)$/);
     if (!m) {
       return { replyTo: "", text: raw };
     }
-    const target = m[1].trim();
+    const target = m[1].replace(/^@+/, "").trim();
     const body = m[2].trim();
-    if (selfNick && target === selfNick) {
+    if (!target || target === "-" || (selfNick && target === selfNick)) {
       return { replyTo: "", text: body };
     }
     return { replyTo: target, text: body };
@@ -2044,7 +2071,7 @@
     const quotaPid = rawCid && rawPid && rawCid !== rawPid ? rawPid : "";
     const isSub = Boolean(quotaPid);
     const forumName = String(post.fname || post.forum_name || "").trim().replace(/吧$/, "");
-    const threadTitle = String(post.title || "").trim();
+    const threadTitle = cleanThreadTitle(post.title || "");
     const split = splitThirdPartyReplyContent(post.content || "", selfNick);
     const createTime = Number(post.create_time || post.time || 0) || 0;
     const images = Array.isArray(post.images)
@@ -2206,13 +2233,16 @@
       item.quotaPid = parentPid;
       item.floorReady = true;
 
-      const pAuthor =
+      const pAuthorRaw =
         postObj.author && typeof postObj.author === "object"
-          ? String(postObj.author.name_show || postObj.author.name || "").trim()
+          ? String(postObj.author.name_show || postObj.author.name || "").replace(/^@+/, "").trim()
           : "";
+      const pAuthor = pAuthorRaw === "-" ? "" : pAuthorRaw;
       const pFrag = extractFragments(postObj.content);
       item.quotaUser = pAuthor;
-      item.quotaContent = pFrag.text || (pFrag.images.length > 0 ? "[图片]" : "");
+      item.quotaContent = collapseInlineImagePlaceholders(
+        pFrag.text || (pFrag.images.length > 0 ? "[图片]" : "")
+      );
 
       const subList = Array.isArray(fl.subpost_list) ? fl.subpost_list : [];
       let matchedSp = null;
@@ -2482,34 +2512,51 @@
               if (!group || typeof group !== "object") continue;
               const tid = String(group.thread_id || "");
               const fid = String(group.forum_id || "");
-              const forumName = String(group.forum_name || "");
-              const threadTitle = String(group.title || "");
+              const forumName = String(group.forum_name || "").trim().replace(/吧$/, "");
+              const threadTitle = cleanThreadTitle(group.title || "");
               if (tid && forumName && tidForumCache[tid] !== forumName) {
                 tidForumCache[tid] = forumName;
                 cacheDirty = true;
               }
+              const groupTopPid = String(group.post_id || "");
               const quota = group.quota && typeof group.quota === "object" ? group.quota : null;
-              const quotaUser = quota ? String(quota.user_name || "") : "";
-              const quotaPid = quota && quota.post_id ? String(quota.post_id) : "";
-              const quotaContent = quota ? String(quota.content || "") : "";
+              const rawQuotaUser = quota ? String(quota.user_name || "").replace(/^@+/, "").trim() : "";
+              const groupQuotaUser = rawQuotaUser === "-" ? "" : rawQuotaUser;
+              const groupQuotaPid = quota && quota.post_id ? String(quota.post_id) : "";
+              const groupQuotaContent = quota
+                ? collapseInlineImagePlaceholders(String(quota.content || "").trim())
+                : "";
               const contentList = Array.isArray(group.content) ? group.content : [];
 
-              for (const entry of contentList) {
+              for (let idx = 0; idx < contentList.length; idx++) {
+                const entry = contentList[idx];
                 if (!entry || typeof entry !== "object") continue;
                 const pid = String(entry.post_id || "");
                 if (!pid) continue;
                 const isSub = String(entry.post_type || "0") === "1";
+                // 官方接口同一 group 下的 group.quota 仅属于顶层 group.post_id（即首条回帖），其余同帖回帖不可错绑同一引用
+                const matchesGroupQuota = isSub && Boolean(quota) && (groupTopPid ? pid === groupTopPid : idx === 0);
+                const quotaUser = matchesGroupQuota ? groupQuotaUser : "";
+                const quotaPid = matchesGroupQuota ? groupQuotaPid : "";
+                const quotaContent = matchesGroupQuota ? groupQuotaContent : "";
+
                 const frag = extractFragments(entry.post_content);
                 let replyTo = "";
                 let bodyText = frag.text;
-                if (isSub && bodyText) {
-                  const spSplit = splitThirdPartyReplyContent(bodyText, "");
-                  if (spSplit.replyTo && spSplit.replyTo !== quotaUser) {
-                    replyTo = spSplit.replyTo;
+                if (bodyText) {
+                  const spSplit = splitThirdPartyReplyContent(
+                    bodyText,
+                    String((record && (record.nickname || record.name)) || "").trim()
+                  );
+                  if (spSplit.text !== bodyText || spSplit.replyTo) {
                     bodyText = spSplit.text;
-                  } else if (spSplit.replyTo && spSplit.replyTo === quotaUser) {
-                    bodyText = spSplit.text;
+                    if (spSplit.replyTo && spSplit.replyTo !== quotaUser) {
+                      replyTo = spSplit.replyTo;
+                    }
                   }
+                }
+                if (!frag.images || frag.images.length === 0) {
+                  bodyText = collapseInlineImagePlaceholders(bodyText);
                 }
                 const url = tid
                   ? "https://tieba.baidu.com/p/" + tid + "?pid=" + pid + "#" + pid
