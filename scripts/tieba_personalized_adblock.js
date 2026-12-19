@@ -18,6 +18,17 @@
   }
 
   function readVarint(buf, pos) {
+    if (pos >= buf.length) return null;
+    const b0 = buf[pos];
+    if (b0 < 0x80) {
+      return { value: b0, next: pos + 1 };
+    }
+    if (pos + 1 < buf.length) {
+      const b1 = buf[pos + 1];
+      if (b1 < 0x80) {
+        return { value: (b0 & 0x7f) | (b1 << 7), next: pos + 2 };
+      }
+    }
     let val = 0;
     let factor = 1;
     let p = pos;
@@ -149,19 +160,23 @@
           return;
         }
 
-        const keptSubChunks = [];
-        let removedInData = false;
-        for (const sf of subFields) {
-          // data.field 9 为推荐流内嵌广告卡片，直接剔除；其余全部原字节保留
-          if (sf.field === 9) {
-            removedInData = true;
-            modified = true;
-            continue;
+        let hasAdField = false;
+        for (let i = 0; i < subFields.length; i++) {
+          if (subFields[i].field === 9) {
+            hasAdField = true;
+            break;
           }
-          keptSubChunks.push(dataBuf.subarray(sf.start, sf.end));
         }
 
-        if (removedInData) {
+        if (hasAdField) {
+          const keptSubChunks = [];
+          for (const sf of subFields) {
+            // data.field 9 为推荐流内嵌广告卡片，直接剔除；其余全部原字节保留
+            if (sf.field !== 9) {
+              keptSubChunks.push(dataBuf.subarray(sf.start, sf.end));
+            }
+          }
+          modified = true;
           const newData = concatChunks(keptSubChunks);
           const tagAndLen = encodeVarint((2 << 3) | 2);
           const lenBytes = encodeVarint(newData.length);

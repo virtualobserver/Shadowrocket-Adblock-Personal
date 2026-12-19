@@ -88,8 +88,9 @@
     $done(res);
   }
 
+  const DEBUG = false;
   function logInfo(msg) {
-    if (typeof console !== "undefined" && console && typeof console.log === "function") {
+    if (DEBUG && typeof console !== "undefined" && console && typeof console.log === "function") {
       console.log("[BiliSpace] " + msg);
     }
   }

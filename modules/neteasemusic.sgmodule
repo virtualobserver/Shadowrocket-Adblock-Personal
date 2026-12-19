@@ -22,8 +22,8 @@ DOMAIN,ef-dongfeng.tanx.com,REJECT
 
 [URL Rewrite]
 # 拦截网易云音乐自有开屏及广告加密接口（eapi/weapi/xeapi 统一返回空 JSON 字典 {}）
-^https?:\/\/interface\d*\.music\.163\.com\/(e|we|x)?api\/ad\/(loading|get|prefetch|config|commonconfig|materialconfig|iyunIds|monitor|feedback|device).* _ reject-dict
-^https?:\/\/interface\d*\.music\.163\.com\/(e|we|x)?api\/ocpc\/ad\/.* _ reject-dict
+^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ad\/(?:loading|get|prefetch|config|commonconfig|materialconfig|iyunIds|monitor|feedback|device)(?:[/?]|$) _ reject-dict
+^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ocpc\/ad\/ _ reject-dict
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，仅对网易云音乐核心接口域名启用 HTTPS 解密

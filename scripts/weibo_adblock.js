@@ -14,7 +14,7 @@
       return false;
     }
 
-    if (node.is_ad_card === 1) {
+    if (node.is_ad_card === 1 || node.is_ad === 1) {
       return true;
     }
 
@@ -22,7 +22,13 @@
       return true;
     }
 
-    if (node.adType === "广告" || node.ad_type === "ad" || Boolean(node.commentAdType)) {
+    if (
+      node.adType === "广告" ||
+      node.adType === "热推" ||
+      node.adType === "荐读" ||
+      node.ad_type === "ad" ||
+      Boolean(node.commentAdType)
+    ) {
       return true;
     }
 
@@ -83,10 +89,13 @@
     if (item.data && isAdNode(item.data)) {
       return true;
     }
-    if (item.mblog && isAdNode(item.mblog)) {
+    if (item.data && item.data.blog && isAdNode(item.data.blog)) {
       return true;
     }
-    if (item.category === "feed" && item.data && isAdNode(item.data)) {
+    if (item.data && item.data.mblog && isAdNode(item.data.mblog)) {
+      return true;
+    }
+    if (item.mblog && isAdNode(item.mblog)) {
       return true;
     }
     return false;
@@ -94,26 +103,46 @@
 
   let modified = false;
 
-  // 过滤普通节点数组并在发生剔除时标记 modified
-  function filterNodeList(list) {
-    if (!Array.isArray(list)) {
-      return list;
-    }
-    const next = list.filter((node) => !isAdNode(node));
-    if (next.length !== list.length) {
-      modified = true;
-    }
-    return next;
+  // 判断顶层广告字段是否确实携带有效广告数据（避免空数组 [] 或 null 占位误触发大体积 JSON.stringify）
+  function hasNonEmptyAdField(val) {
+    if (!val) return false;
+    if (Array.isArray(val)) return val.length > 0;
+    if (typeof val === "object") return Object.keys(val).length > 0;
+    return true;
   }
 
-  // 递归清洗容器 items 数组（支持 item.items 子列表）
+  // 过滤普通节点数组（惰性拷贝：整页无广告时零新数组分配）
+  function filterNodeList(list) {
+    if (!Array.isArray(list) || list.length === 0) {
+      return list;
+    }
+    let kept = null;
+    for (let i = 0; i < list.length; i++) {
+      const node = list[i];
+      if (isAdNode(node)) {
+        if (!kept) {
+          kept = list.slice(0, i);
+        }
+        modified = true;
+      } else if (kept) {
+        kept.push(node);
+      }
+    }
+    return kept || list;
+  }
+
+  // 递归清洗容器 items 数组（支持 item.items 子列表，惰性拷贝）
   function filterContainerItems(items) {
-    if (!Array.isArray(items)) {
+    if (!Array.isArray(items) || items.length === 0) {
       return items;
     }
-    const kept = [];
-    for (const item of items) {
+    let kept = null;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       if (isAdContainerItem(item)) {
+        if (!kept) {
+          kept = items.slice(0, i);
+        }
         modified = true;
         continue;
       }
@@ -123,27 +152,27 @@
       if (item && item.data && Array.isArray(item.data.cards)) {
         item.data.cards = filterCards(item.data.cards);
       }
-      kept.push(item);
+      if (kept) {
+        kept.push(item);
+      }
     }
-    return kept;
+    return kept || items;
   }
 
-  // 递归清洗发现/热搜/个人页 cards 数组（支持 card.card_group 子列表）
+  // 递归清洗发现/热搜/个人页 cards 数组（支持 card.card_group 子列表，惰性拷贝）
   function filterCards(cards) {
-    if (!Array.isArray(cards)) {
+    if (!Array.isArray(cards) || cards.length === 0) {
       return cards;
     }
-    const kept = [];
-    for (const card of cards) {
+    let kept = null;
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
       if (!card || typeof card !== "object") {
-        kept.push(card);
+        if (kept) kept.push(card);
         continue;
       }
-      if (isAdNode(card)) {
-        modified = true;
-        continue;
-      }
-      if (card.mblog && isAdNode(card.mblog)) {
+      if (isAdNode(card) || (card.mblog && isAdNode(card.mblog))) {
+        if (!kept) kept = cards.slice(0, i);
         modified = true;
         continue;
       }
@@ -151,47 +180,49 @@
         card.card_group = filterCards(card.card_group);
         // 若卡片原本由 card_group 组成且过滤后已为空，则整张卡移除
         if (card.card_group.length === 0 && (card.card_type === 11 || card.card_type === 17)) {
+          if (!kept) kept = cards.slice(0, i);
           modified = true;
           continue;
         }
       }
-      kept.push(card);
+      if (kept) {
+        kept.push(card);
+      }
     }
-    return kept;
+    return kept || cards;
   }
 
-  // 清洗评论区 datas 数组
+  // 清洗评论区 datas 数组（惰性拷贝）
   function filterComments(datas) {
-    if (!Array.isArray(datas)) {
+    if (!Array.isArray(datas) || datas.length === 0) {
       return datas;
     }
-    const next = datas.filter((item) => {
-      if (!item || typeof item !== "object") {
-        return true;
+    let kept = null;
+    for (let i = 0; i < datas.length; i++) {
+      const item = datas[i];
+      const isAd =
+        item &&
+        typeof item === "object" &&
+        Boolean(item.adType || isAdNode(item) || (item.data && isAdNode(item.data)));
+      if (isAd) {
+        if (!kept) kept = datas.slice(0, i);
+        modified = true;
+      } else if (kept) {
+        kept.push(item);
       }
-      if (item.adType || isAdNode(item)) {
-        return false;
-      }
-      if (item.data && isAdNode(item.data)) {
-        return false;
-      }
-      return true;
-    });
-    if (next.length !== datas.length) {
-      modified = true;
     }
-    return next;
+    return kept || datas;
   }
 
   try {
     const obj = JSON.parse(rawBody);
-    if (!obj || typeof obj !== "object") {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
       $done({});
       return;
     }
 
-    // 1. 清除顶层直接下发的广告字段
-    if ("ad" in obj) {
+    // 1. 清除顶层直接下发的非空广告字段
+    if ("ad" in obj && hasNonEmptyAdField(obj.ad)) {
       delete obj.ad;
       modified = true;
     }
@@ -199,7 +230,7 @@
       obj.advertises = [];
       modified = true;
     }
-    if ("ad_info" in obj) {
+    if ("ad_info" in obj && hasNonEmptyAdField(obj.ad_info)) {
       delete obj.ad_info;
       modified = true;
     }
@@ -209,9 +240,16 @@
       obj.statuses = filterNodeList(obj.statuses);
     }
 
-    // 3. 新版容器流 items 数组（首页混排流、详情流、发现流、个人页）
+    // 3. 新版容器流 items 数组（首页混排流、详情流、发现流、个人页）及视频预缓存 lists 数组
     if (Array.isArray(obj.items)) {
       obj.items = filterContainerItems(obj.items);
+    }
+    if (Array.isArray(obj.lists)) {
+      for (const entry of obj.lists) {
+        if (entry && typeof entry === "object" && Array.isArray(entry.items)) {
+          entry.items = filterContainerItems(entry.items);
+        }
+      }
     }
 
     // 4. 评论区 build_comments / container_detail_comment 的 datas 数组
@@ -244,7 +282,7 @@
     }
     if (obj.detailInfo && typeof obj.detailInfo === "object" && obj.detailInfo.extend && typeof obj.detailInfo.extend === "object") {
       const ext = obj.detailInfo.extend;
-      if ("ad" in ext) {
+      if ("ad" in ext && hasNonEmptyAdField(ext.ad)) {
         delete ext.ad;
         modified = true;
       }

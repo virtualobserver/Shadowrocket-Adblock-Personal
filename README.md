@@ -1,6 +1,6 @@
 # Shadowrocket 个人去广告模块合集
 
-自用的 Shadowrocket iOS 去广告与增强模块仓库，包含一键聚合总模块 `all.sgmodule`、独立按需订阅的 `Bilibili增强模块` 与各 App 独立去广告模块，配套经过真机抓包验证的响应体改写脚本，支持直接通过 GitHub Raw 链接订阅更新。
+自用的 Shadowrocket iOS 去广告与增强模块仓库，包含一键聚合总模块 `all.sgmodule`、独立按需订阅的 `Bilibili增强模块` / `百度贴吧增强模块` 与各 App 独立去广告模块，配套经过真机抓包验证的响应体改写脚本，支持直接通过 GitHub Raw 链接订阅更新。
 
 ---
 
@@ -10,7 +10,7 @@
 
 | 模块文件 | 名称 | 主要拦截范围 |
 | --- | --- | --- |
-| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合下方 9 个去广告与链接修复模块（**不含**独立增强模块 `bilibili_enhance.sgmodule`） |
+| `all.sgmodule` | 个人去广告合集（推荐） | 自动聚合下方 9 个去广告与链接修复模块（**不含**独立增强模块 `bilibili_enhance.sgmodule`、`tieba_enhance.sgmodule`） |
 | `modules/bilibili.sgmodule` | Bilibili 去广告 | B 站开屏广告（覆盖本地缓存）、视频播放页条幅广告、暂停广告、相关推荐流商业广告及阿里云 HTTPDNS |
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
 | `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、吧内帖子列表（`frs/page`）与帖子内楼层 Protobuf 推广广告及 HTTPDNS |
@@ -26,6 +26,7 @@
 | 模块文件 | 名称 | 功能范围 |
 | --- | --- | --- |
 | `modules/bilibili_enhance.sgmodule` | Bilibili增强模块 | 视频内三连/关注/充电/投票/评分互动去弹窗与云视听活动角标清理、视频/动态/直播与评论分享链接去隐私化（替换 `b23.tv` 追踪短链）、直播间去个人 UID 水印、已注销账号主页残存公开数据还原（可与 `all.sgmodule` 同时开启，互不冲突） |
+| `modules/tieba_enhance.sgmodule` | 百度贴吧增强模块 | 在百度贴吧他人个人主页原位注入「回帖」Tab 与回帖流面板，支持按贴吧筛选、关键词全文过滤、持续获取、引用原帖展示及点击直达目标楼层并保留主页返回栈（可与 `all.sgmodule` 同时开启，互不冲突） |
 
 ---
 
@@ -38,6 +39,8 @@
 ### 2. 独立增强模块（按需额外订阅，可与个人去广告合集同时开启）
 - **Bilibili增强模块（GitHub Raw）**：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili_enhance.sgmodule`
 - **Bilibili增强模块（jsDelivr 加速）**：`https://cdn.jsdelivr.net/gh/virtualobserver/Shadowrocket-Adblock-Personal@main/modules/bilibili_enhance.sgmodule`
+- **百度贴吧增强模块（GitHub Raw）**：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/tieba_enhance.sgmodule`
+- **百度贴吧增强模块（jsDelivr 加速）**：`https://cdn.jsdelivr.net/gh/virtualobserver/Shadowrocket-Adblock-Personal@main/modules/tieba_enhance.sgmodule`
 
 ### 3. 各 App 独立去广告模块订阅（不装总合集、按需单选时使用）
 - Bilibili 去广告：`https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/modules/bilibili.sgmodule`
@@ -60,8 +63,8 @@
 
 ### 1. 添加并开启模块
 1. 打开 Shadowrocket → 底部 **「配置」** → **「模块」** → 右上角 **「+」**。
-2. 粘贴上方的 `all.sgmodule` 订阅地址（如需 B 站视频去弹窗、分享去隐私、直播去水印及注销主页还原，可再点 **「+」** 添加 `modules/bilibili_enhance.sgmodule`）。
-3. 确认模块列表中的 **「个人去广告合集」**（及可选的 **「Bilibili增强模块」**）右侧开关已打开。
+2. 粘贴上方的 `all.sgmodule` 订阅地址（如需 B 站视频去弹窗/分享去隐私/注销主页还原或贴吧个人主页「回帖」Tab，可再点 **「+」** 按需添加 `modules/bilibili_enhance.sgmodule`、`modules/tieba_enhance.sgmodule`）。
+3. 确认模块列表中的 **「个人去广告合集」**（及可选的 **「Bilibili增强模块」**、**「百度贴吧增强模块」**）右侧开关已打开。
 
 ### 2. 开启 HTTPS 解密并安装、完全信任 CA 证书（最关键）
 开屏与信息流接口几乎全部走 HTTPS，**不开启 HTTPS 解密或不在系统里信任证书，所有 `[URL Rewrite]` 与 `[Script]` 都不会生效**。
@@ -99,7 +102,7 @@
 Shadowrocket-Adblock-Personal/
 ├── .gitignore
 ├── README.md
-├── all.sgmodule                           # 一键聚合去广告总模块（不含 bilibili_enhance.sgmodule）
+├── all.sgmodule                           # 一键聚合去广告总模块（不含独立增强模块）
 ├── modules/                               # 独立模块（含独立增强模块与各 App 单模块）
 │   ├── baidunetdisk.sgmodule
 │   ├── bilibili.sgmodule                  # Bilibili 纯去广告模块
@@ -107,7 +110,8 @@ Shadowrocket-Adblock-Personal/
 │   ├── common_ad_redirect.sgmodule
 │   ├── neteasemusic.sgmodule
 │   ├── qqmusic.sgmodule
-│   ├── tieba.sgmodule
+│   ├── tieba.sgmodule                     # 百度贴吧 纯去广告模块
+│   ├── tieba_enhance.sgmodule             # 百度贴吧增强模块（独立订阅，不合入 all.sgmodule）
 │   ├── twitter.sgmodule
 │   ├── weibo.sgmodule
 │   └── zhihu.sgmodule
@@ -121,6 +125,7 @@ Shadowrocket-Adblock-Personal/
     ├── bilibili_view_adblock.js
     ├── tieba_frs_adblock.js
     ├── tieba_personalized_adblock.js
+    ├── tieba_profile_replies.js
     ├── weibo_adblock.js
     ├── weibo_launch_adblock.js
     ├── zhihu_adblock.js

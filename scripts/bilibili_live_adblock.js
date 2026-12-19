@@ -3,8 +3,9 @@
 // 作用：关闭 getInfoByRoom 返回值中的直播间画面左上角 bilibili 直播与个人 UID 水印开关
 
 (function () {
+  const DEBUG = false;
   function logInfo(msg) {
-    if (typeof console !== "undefined" && console && typeof console.log === "function") {
+    if (DEBUG && typeof console !== "undefined" && console && typeof console.log === "function") {
       console.log("[BiliLive] " + msg);
     }
   }

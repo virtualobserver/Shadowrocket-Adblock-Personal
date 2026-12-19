@@ -30,21 +30,21 @@ URL-REGEX,^http:\/\/\d+\.\d+\.\d+\.\d+\/(?:\d+\/)?resolve\?host=[^&]*\.(bilibili
 
 [Script]
 # 1. 剔除视频内三连/关注/充电（#ATTENTION#）、投票（#VOTE#）、评分（#GRADE#）互动弹窗及云视听活动角标（View/ViewProgress 与 DM/DmView gRPC）
-Bilibili播放弹窗净化 = type=http-response,pattern=^https?:\/\/(grpc|app)\.bili(api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/ViewProgress(\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
-Bilibili弹幕弹窗净化 = type=http-response,pattern=^https?:\/\/(grpc|app)\.bili(api\.net|api\.com|bili\.com)\/bilibili\.community\.service\.dm\.v1\.DM\/DmView(\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
+Bilibili播放弹窗净化 = type=http-response,pattern=^https?:\/\/(?:grpc|app)\.bili(?:api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/ViewProgress(?:\?|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
+Bilibili弹幕弹窗净化 = type=http-response,pattern=^https?:\/\/(?:grpc|app)\.bili(?:api\.net|api\.com|bili\.com)\/bilibili\.community\.service\.dm\.v1\.DM\/DmView(?:\?|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
 
 # 2. 点击分享时先记录请求体中的干净链接，再在响应中替换带追踪参数的 b23.tv 短链
-Bilibili分享链接记录 = type=http-request,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net|api\.com)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
-Bilibili分享链接去隐私 = type=http-response,pattern=^https?:\/\/(api|app)\.bili(bili\.com|api\.net|api\.com)\/x\/share\/click(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
+Bilibili分享链接记录 = type=http-request,pattern=^https?:\/\/(?:api|app)\.bili(?:bili\.com|api\.net|api\.com)\/x\/share\/click(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
+Bilibili分享链接去隐私 = type=http-response,pattern=^https?:\/\/(?:api|app)\.bili(?:bili\.com|api\.net|api\.com)\/x\/share\/click(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_share_clean.js
 
 # 3. 评论分享物料接口（Reply/ShareReplyMaterial gRPC）将 b23.tv 追踪短链离线替换为无追踪评论直链
-Bilibili评论分享去隐私 = type=http-response,pattern=^https?:\/\/(grpc|app)\.bili(api\.net|api\.com|bili\.com)\/bilibili\.main\.community\.reply\.v1\.Reply\/ShareReplyMaterial(\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
+Bilibili评论分享去隐私 = type=http-response,pattern=^https?:\/\/(?:grpc|app)\.bili(?:api\.net|api\.com|bili\.com)\/bilibili\.main\.community\.reply\.v1\.Reply\/ShareReplyMaterial(?:\?|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_grpc_enhance.js
 
 # 4. 关闭直播间画面左上角 bilibili 直播与个人 UID 水印
-Bilibili直播去水印 = type=http-response,pattern=^https?:\/\/api\.live\.bilibili\.com\/xlive\/(app|web)-room\/v1\/index\/getInfoByRoom(\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_live_adblock.js
+Bilibili直播去水印 = type=http-response,pattern=^https?:\/\/api\.live\.bilibili\.com\/xlive\/(?:app|web)-room\/v1\/index\/getInfoByRoom(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_live_adblock.js
 
 # 5. 还原已注销账号主页残存数据（名片统计、动态 Tab、投稿视频及翻页、公开收藏夹、追番、最近点赞与直播间）
-Bilibili注销主页还原 = type=http-response,pattern=^https?:\/\/app\.bili(bili\.com|api\.net|api\.com)\/x\/v2\/space(\/archive\/cursor)?(\?.*)?$,requires-body=1,max-size=-1,timeout=10,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_space_restore.js
+Bilibili注销主页还原 = type=http-response,pattern=^https?:\/\/app\.bili(?:bili\.com|api\.net|api\.com)\/x\/v2\/space(?:\/archive\/cursor)?(?:\?|$),requires-body=1,max-size=-1,timeout=10,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_space_restore.js
 
 [MITM]
 # 必须开启 HTTP/2 解密以支持 grpc.biliapi.net，防止 gRPC 降级卡顿

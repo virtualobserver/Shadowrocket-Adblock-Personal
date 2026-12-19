@@ -19,6 +19,17 @@
   }
 
   function readVarint(buf, pos) {
+    if (pos >= buf.length) return null;
+    const b0 = buf[pos];
+    if (b0 < 0x80) {
+      return { value: b0, next: pos + 1 };
+    }
+    if (pos + 1 < buf.length) {
+      const b1 = buf[pos + 1];
+      if (b1 < 0x80) {
+        return { value: (b0 & 0x7f) | (b1 << 7), next: pos + 2 };
+      }
+    }
     let val = 0;
     let factor = 1;
     let p = pos;
@@ -140,17 +151,24 @@
       return null;
     }
 
-    let removed = false;
-    const keptChunks = [];
-    for (const ff of forumFields) {
-      if (ff.field === 33) {
-        removed = true;
-        continue;
+    let hasAdPool = false;
+    for (let i = 0; i < forumFields.length; i++) {
+      if (forumFields[i].field === 33) {
+        hasAdPool = true;
+        break;
       }
-      keptChunks.push(forumBuf.subarray(ff.start, ff.end));
+    }
+    if (!hasAdPool) {
+      return null;
     }
 
-    return removed ? concatChunks(keptChunks) : null;
+    const keptChunks = [];
+    for (const ff of forumFields) {
+      if (ff.field !== 33) {
+        keptChunks.push(forumBuf.subarray(ff.start, ff.end));
+      }
+    }
+    return concatChunks(keptChunks);
   }
 
   const body = toUint8Array(typeof $response !== "undefined" ? $response.body : null);

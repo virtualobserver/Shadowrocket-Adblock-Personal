@@ -12,7 +12,7 @@
 
   try {
     const obj = JSON.parse(rawBody);
-    if (!obj || typeof obj !== "object") {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
       $done({});
       return;
     }

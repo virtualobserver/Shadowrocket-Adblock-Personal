@@ -40,14 +40,22 @@
    */
   function filterAdArray(obj, key) {
     const list = obj[key];
-    if (!Array.isArray(list)) {
+    if (!Array.isArray(list) || list.length === 0) {
       return false;
     }
-    const filtered = list.filter((item) => !isAdItem(item));
-    if (filtered.length === list.length) {
+    let kept = null;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (isAdItem(item)) {
+        if (!kept) kept = list.slice(0, i);
+      } else if (kept) {
+        kept.push(item);
+      }
+    }
+    if (!kept) {
       return false;
     }
-    obj[key] = filtered;
+    obj[key] = kept;
     return true;
   }
 
@@ -59,7 +67,7 @@
     }
 
     const obj = JSON.parse(rawBody);
-    if (!obj || typeof obj !== "object") {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
       $done({});
       return;
     }

@@ -41,14 +41,20 @@
   ];
   const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
+  const FAST_BITS = 9;
+  const FAST_SIZE = 1 << FAST_BITS;
+  const FAST_MASK = FAST_SIZE - 1;
+
   function buildHuffman(lengths, numSyms) {
     const MAX_BITS = 15;
     const count = new Int32Array(MAX_BITS + 1);
     for (let i = 0; i < numSyms; i++) {
       count[lengths[i]]++;
     }
+    const fast = new Int32Array(FAST_SIZE);
+    fast.fill(-1);
     if (count[0] === numSyms) {
-      return { count: count, symbols: new Int32Array(0) };
+      return { count: count, symbols: new Int32Array(0), fast: fast };
     }
 
     let left = 1;
@@ -61,8 +67,14 @@
     }
 
     const offs = new Int32Array(MAX_BITS + 1);
-    for (let len = 1; len < MAX_BITS; len++) {
-      offs[len + 1] = offs[len] + count[len];
+    const nextCode = new Int32Array(MAX_BITS + 1);
+    let code = 0;
+    for (let len = 1; len <= MAX_BITS; len++) {
+      code = (code + count[len - 1]) << 1;
+      nextCode[len] = code;
+      if (len < MAX_BITS) {
+        offs[len + 1] = offs[len] + count[len];
+      }
     }
 
     const symbols = new Int32Array(numSyms);
@@ -70,9 +82,22 @@
       const l = lengths[sym];
       if (l !== 0) {
         symbols[offs[l]++] = sym;
+        const c = nextCode[l]++;
+        if (l <= FAST_BITS) {
+          // 预构建 9-bit LSB 位反转一级快表，覆盖 >95% 高频码字，单次查表即可解码
+          let rev = 0;
+          for (let b = 0; b < l; b++) {
+            rev = (rev << 1) | ((c >>> b) & 1);
+          }
+          const entry = (l << 16) | sym;
+          const step = 1 << l;
+          for (let idx = rev; idx < FAST_SIZE; idx += step) {
+            fast[idx] = entry;
+          }
+        }
       }
     }
-    return { count: count, symbols: symbols };
+    return { count: count, symbols: symbols, fast: fast };
   }
 
   // 预构建 RFC 1951 固定哈夫曼树
@@ -127,25 +152,24 @@
     let bitBuf = 0;
     let bitCnt = 0;
 
-    function readBit() {
-      if (bitCnt === 0) {
-        if (pos >= deflateEnd) {
-          throw new Error("inflate eof");
-        }
-        bitBuf = src[pos++];
-        bitCnt = 8;
+    function fillBits(need) {
+      while (bitCnt < need && pos < deflateEnd) {
+        bitBuf |= src[pos++] << bitCnt;
+        bitCnt += 8;
       }
-      const b = bitBuf & 1;
-      bitBuf >>>= 1;
-      bitCnt--;
-      return b;
     }
 
     function readBits(n) {
-      let val = 0;
-      for (let i = 0; i < n; i++) {
-        val |= readBit() << i;
+      if (n === 0) return 0;
+      if (bitCnt < n) {
+        fillBits(n);
+        if (bitCnt < n) {
+          throw new Error("inflate eof");
+        }
       }
+      const val = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n;
+      bitCnt -= n;
       return val;
     }
 
@@ -155,11 +179,33 @@
     }
 
     function decodeSymbol(tree) {
+      if (bitCnt < 15 && pos < deflateEnd) {
+        fillBits(15);
+      }
+      const fastEntry = tree.fast[bitBuf & FAST_MASK];
+      if (fastEntry >= 0) {
+        const fastLen = fastEntry >>> 16;
+        if (fastLen <= bitCnt) {
+          bitBuf >>>= fastLen;
+          bitCnt -= fastLen;
+          return fastEntry & 0xffff;
+        }
+      }
+
       let code = 0;
       let first = 0;
       let index = 0;
       for (let len = 1; len <= 15; len++) {
-        code |= readBit();
+        if (bitCnt === 0) {
+          if (pos >= deflateEnd) {
+            throw new Error("inflate eof");
+          }
+          bitBuf = src[pos++];
+          bitCnt = 8;
+        }
+        code |= bitBuf & 1;
+        bitBuf >>>= 1;
+        bitCnt--;
         const cnt = tree.count[len];
         if (code - cnt < first) {
           return tree.symbols[index + (code - first)];
@@ -197,7 +243,7 @@
 
     let bfinal = 0;
     while (!bfinal) {
-      bfinal = readBit();
+      bfinal = readBits(1);
       const btype = readBits(2);
 
       if (btype === 0) {
@@ -288,10 +334,15 @@
               return null;
             }
             ensureCap(copyLen);
-            // 逐字节复制以支持 dist < copyLen 的重叠滑动窗口拷贝
-            for (let k = 0; k < copyLen; k++) {
-              out[outLen] = out[outLen - dist];
-              outLen++;
+            // 非重叠区间直接批量内存拷贝，重叠区间逐字节复制以支持 RLE 滑动窗口
+            if (dist >= copyLen) {
+              out.set(out.subarray(outLen - dist, outLen - dist + copyLen), outLen);
+              outLen += copyLen;
+            } else {
+              for (let k = 0; k < copyLen; k++) {
+                out[outLen] = out[outLen - dist];
+                outLen++;
+              }
             }
           }
         }
@@ -308,6 +359,17 @@
   // =========================================================================
 
   function readVarint(buf, pos) {
+    if (pos >= buf.length) return null;
+    const b0 = buf[pos];
+    if (b0 < 0x80) {
+      return { value: b0, next: pos + 1 };
+    }
+    if (pos + 1 < buf.length) {
+      const b1 = buf[pos + 1];
+      if (b1 < 0x80) {
+        return { value: (b0 & 0x7f) | (b1 << 7), next: pos + 2 };
+      }
+    }
     let val = 0;
     let factor = 1;
     let p = pos;
@@ -430,18 +492,66 @@
   // ViewReply 相关推荐流商业广告剔除逻辑
   // =========================================================================
 
-  // 判断 RelateCard 是否为商业广告卡片（type=5 CM / type=8 CM_STOCK 或含 field 6 cm 字段）
+  // 流式判断 RelateCard 是否为商业广告卡片（type=5 CM / type=8 CM_STOCK 或含 field 6 cm 字段），命中立即短路零数组分配
   function isAdRelateCard(cardBuf) {
-    const fields = scanProtoFields(cardBuf);
-    if (!fields) {
-      return false;
-    }
-    for (const f of fields) {
-      if (f.field === 1 && f.wireType === 0 && (f.intVal === 5 || f.intVal === 8)) {
-        return true;
+    let pos = 0;
+    while (pos < cardBuf.length) {
+      const tagRes = readVarint(cardBuf, pos);
+      if (!tagRes) return false;
+      pos = tagRes.next;
+      const fieldNo = Math.floor(tagRes.value / 8);
+      const wireType = tagRes.value & 7;
+      if (fieldNo <= 0) return false;
+      if (fieldNo === 6) return true;
+
+      if (wireType === 0) {
+        const vRes = readVarint(cardBuf, pos);
+        if (!vRes) return false;
+        if (fieldNo === 1 && (vRes.value === 5 || vRes.value === 8)) {
+          return true;
+        }
+        pos = vRes.next;
+      } else if (wireType === 1) {
+        pos += 8;
+      } else if (wireType === 5) {
+        pos += 4;
+      } else if (wireType === 2) {
+        const lenRes = readVarint(cardBuf, pos);
+        if (!lenRes) return false;
+        pos = lenRes.next + lenRes.value;
+      } else {
+        return false;
       }
-      if (f.field === 6) {
-        return true;
+    }
+    return false;
+  }
+
+  // 流式预检 Module 是否为 type === 28 (RELATES)，避免对非推荐模块（分 P、合集、UP 主信息等）构造全字段数组
+  function hasModuleType28(modBuf) {
+    let pos = 0;
+    while (pos < modBuf.length) {
+      const tagRes = readVarint(modBuf, pos);
+      if (!tagRes) return false;
+      pos = tagRes.next;
+      const fieldNo = Math.floor(tagRes.value / 8);
+      const wireType = tagRes.value & 7;
+      if (wireType === 0) {
+        const vRes = readVarint(modBuf, pos);
+        if (!vRes) return false;
+        if (fieldNo === 1) {
+          return vRes.value === 28;
+        }
+        pos = vRes.next;
+      } else if (wireType === 1) {
+        pos += 8;
+      } else if (wireType === 5) {
+        pos += 4;
+      } else if (wireType === 2) {
+        const lenRes = readVarint(modBuf, pos);
+        if (!lenRes) return false;
+        pos = lenRes.next + lenRes.value;
+      } else {
+        return false;
       }
     }
     return false;
@@ -470,18 +580,11 @@
 
   // 清理 Module：仅处理 type === 28 (RELATES) 的模块
   function cleanModule(modBuf) {
-    const fields = scanProtoFields(modBuf);
-    if (!fields) {
+    if (!hasModuleType28(modBuf)) {
       return null;
     }
-    let isRelatesModule = false;
-    for (const f of fields) {
-      if (f.field === 1 && f.wireType === 0 && f.intVal === 28) {
-        isRelatesModule = true;
-        break;
-      }
-    }
-    if (!isRelatesModule) {
+    const fields = scanProtoFields(modBuf);
+    if (!fields) {
       return null;
     }
 
