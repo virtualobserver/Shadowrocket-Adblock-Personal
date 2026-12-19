@@ -1,5 +1,5 @@
 #!name=百度贴吧增强模块
-#!desc=在百度贴吧用户个人主页原位注入「回帖」Tab 与回帖流面板，支持按贴吧筛选、关键词过滤、引用原帖展示与翻页查看（独立增强模块，不合入个人去广告合集）
+#!desc=在百度贴吧用户个人主页原位注入「回帖」Tab 与回帖流面板，未隐藏用户走官方源、隐藏动态用户自动回退第三方源，支持按贴吧筛选、关键词过滤、引用原帖展示与点击直达目标楼层（独立增强模块，不合入个人去广告合集）
 #!category=功能增强
 
 [Rule]
@@ -25,7 +25,7 @@ Tieba主页注入去缓存 = type=http-request,pattern=^https?:\/\/(?:dlswbr\.ba
 # 3. 在个人主页 WKWebView 外链脚本末尾无损追加原位「回帖」Tab 与回帖流面板 UI
 Tieba主页回帖UI注入 = type=http-response,pattern=^https?:\/\/(?:dlswbr\.baidu\.com\/heicha\/mm\/\d+\/acs-\d+\.js|tb3\.bdstatic\.com\/radar-sdk\/prod\/js\/[^/?#]+\/es5\/radar\.min\.js)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
-# 4. 拦截同源虚拟数据接口与跳楼目标登记接口，通过 tb.anova.me/getPostsNew 拉取回帖并登记待定位楼层
+# 4. 拦截同源虚拟数据接口与跳楼目标登记接口，未隐藏用户走官方 userpost，隐藏动态用户自动回退 tb.anova.me/getPostsNew 并富化展示
 Tieba主页回帖数据 = type=http-request,pattern=^https?:\/\/tieba\.baidu\.com\/mo\/q\/sr-(?:user-replies-data|pb-target)(?:\?.*)?$,timeout=15,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 5. 从个人主页点击回帖后的短时窗口内，为原生 unidispatch/pb 的首屏 Protobuf 请求注入目标楼层 pid 与 mark=1
