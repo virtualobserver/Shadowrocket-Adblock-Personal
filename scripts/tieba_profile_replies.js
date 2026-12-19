@@ -1,9 +1,9 @@
 // 百度贴吧个人主页原位「回帖」Tab 与回帖流面板脚本（适配 Shadowrocket http-request 与 http-response）
 // 工作流：
-// 1. http-response (/c/u/user/profile)：记录他人主页 UID / portrait / 昵称 / 计数至 $persistentStore（不修改响应）
+// 1. http-response (/c/u/user/profile)：记录他人主页 UID / tieba_uid / 用户名 / portrait / 昵称 / 计数至 $persistentStore（不修改响应）
 // 2. http-request (acs-*.js / radar.min.js)：剥离条件缓存头（If-None-Match / If-Modified-Since）防止 304 跳过注入
 // 3. http-response (acs-*.js / radar.min.js)：原样保留原脚本，在末尾无损追加独立 IIFE，于个人主页原位挂载「回帖」Tab
-// 4. http-request (/mo/q/sr-user-replies-data)：同源虚拟数据接口，调用贴吧官方 /c/u/feed/userpost 返回结构化公开回帖 JSON
+// 4. http-request (/mo/q/sr-user-replies-data)：同源虚拟数据接口，调用 https://tb.anova.me/getPostsNew 返回结构化回帖 JSON
 
 (function () {
   const STORE_KEY = "sr_tieba_profile_cache_v1";
@@ -237,28 +237,47 @@
     }
   }
 
+  function cleanTiebaUid(raw) {
+    const s = String(raw || "").trim();
+    return /^\d+$/.test(s) ? s : "";
+  }
+
+  function cleanUsername(raw) {
+    const s = String(raw || "").trim();
+    return s && s !== "-" ? s : "";
+  }
+
   function saveProfileRecord(nextRec) {
-    if (!nextRec || !nextRec.uid) return;
+    if (!nextRec || (!nextRec.uid && !nextRec.tiebaUid)) return;
     const store = readStore();
     const now = Date.now();
     let existing = null;
     const kept = [];
+    const nextUid = nextRec.uid ? String(nextRec.uid) : "";
+    const nextTiebaUid = cleanTiebaUid(nextRec.tiebaUid);
 
     for (const item of store.users) {
-      if (!item || typeof item !== "object" || !item.uid) continue;
+      if (!item || typeof item !== "object" || (!item.uid && !item.tiebaUid)) continue;
       if (typeof item.ts === "number" && now - item.ts > CACHE_TTL_MS) continue;
-      if (String(item.uid) === String(nextRec.uid)) {
-        existing = item;
+      const sameUid = nextUid && item.uid && String(item.uid) === nextUid;
+      const sameTiebaUid = nextTiebaUid && item.tiebaUid && String(item.tiebaUid) === nextTiebaUid;
+      if (sameUid || sameTiebaUid) {
+        if (!existing) existing = item;
         continue;
       }
       kept.push(item);
     }
 
-    // 若本次为 1212 类轻量响应（postNum 与 threadNum 均为 0），保留此前同用户的非零计数
+    // 若本次为 1212 类轻量响应（postNum 与 threadNum 均为 0 或未携带 tieba_uid），保留此前同用户的非空字段与非零计数
+    const mergedNickname =
+      nextRec.nickname || nextRec.name || (existing ? existing.nickname || existing.name || "" : "");
     const merged = {
-      uid: String(nextRec.uid),
+      uid: nextUid || (existing ? String(existing.uid || "") : ""),
+      tiebaUid: nextTiebaUid || (existing ? cleanTiebaUid(existing.tiebaUid) : ""),
+      username: cleanUsername(nextRec.username) || (existing ? cleanUsername(existing.username) : ""),
+      nickname: mergedNickname,
       portrait: nextRec.portrait || (existing ? existing.portrait : ""),
-      name: nextRec.name || (existing ? existing.name : ""),
+      name: mergedNickname,
       postNum:
         nextRec.postNum > 0 || nextRec.threadNum > 0
           ? nextRec.postNum
@@ -278,22 +297,47 @@
     if (kept.length > MAX_CACHE_USERS) {
       kept.length = MAX_CACHE_USERS;
     }
-    writeStore({ users: kept, latestUid: merged.uid });
+    writeStore({ users: kept, latestUid: merged.uid || merged.tiebaUid });
+    return merged;
   }
 
-  function findProfileRecord(uidParam, portraitParam, nameParam) {
+  function findProfileRecord(uidParam, portraitParam, nameParam, tiebaUidParam) {
     const store = readStore();
     const now = Date.now();
     const valid = store.users.filter(function (item) {
-      return item && item.uid && !(typeof item.ts === "number" && now - item.ts > CACHE_TTL_MS);
+      return item && (item.uid || item.tiebaUid) && !(typeof item.ts === "number" && now - item.ts > CACHE_TTL_MS);
     });
+    const cleanTuid = cleanTiebaUid(tiebaUidParam);
+
+    function attachTiebaUid(hit) {
+      if (hit && cleanTuid && !hit.tiebaUid) {
+        return saveProfileRecord(Object.assign({}, hit, { tiebaUid: cleanTuid })) || hit;
+      }
+      return hit;
+    }
+
+    if (cleanTuid) {
+      const hit = valid.find(function (u) {
+        return u.tiebaUid && String(u.tiebaUid) === cleanTuid;
+      });
+      if (hit) return hit;
+    }
 
     if (uidParam && /^\d+$/.test(String(uidParam))) {
       const hit = valid.find(function (u) {
-        return String(u.uid) === String(uidParam);
+        return u.uid && String(u.uid) === String(uidParam);
       });
-      if (hit) return hit;
-      return { uid: String(uidParam), portrait: cleanPortrait(portraitParam), name: nameParam || "", postNum: 0, threadNum: 0 };
+      if (hit) return attachTiebaUid(hit);
+      return {
+        uid: String(uidParam),
+        tiebaUid: cleanTuid,
+        username: "",
+        nickname: nameParam || "",
+        portrait: cleanPortrait(portraitParam),
+        name: nameParam || "",
+        postNum: 0,
+        threadNum: 0,
+      };
     }
 
     const cp = cleanPortrait(portraitParam);
@@ -301,19 +345,32 @@
       const hit = valid.find(function (u) {
         return u.portrait && (u.portrait === cp || u.portrait.indexOf(cp) === 0 || cp.indexOf(u.portrait) === 0);
       });
-      if (hit) return hit;
+      if (hit) return attachTiebaUid(hit);
     }
 
     if (nameParam) {
       const hit = valid.find(function (u) {
-        return u.name && u.name === nameParam;
+        return (u.name && u.name === nameParam) || (u.nickname && u.nickname === nameParam) || (u.username && u.username === nameParam);
       });
-      if (hit) return hit;
+      if (hit) return attachTiebaUid(hit);
+    }
+
+    if (cleanTuid || cp || nameParam) {
+      return {
+        uid: "",
+        tiebaUid: cleanTuid,
+        username: "",
+        nickname: nameParam || "",
+        portrait: cp,
+        name: nameParam || "",
+        postNum: 0,
+        threadNum: 0,
+      };
     }
 
     if (store.latestUid) {
       const hit = valid.find(function (u) {
-        return String(u.uid) === String(store.latestUid);
+        return String(u.uid || u.tiebaUid) === String(store.latestUid);
       });
       if (hit) return hit;
     }
@@ -364,10 +421,15 @@
         return;
       }
 
+      const username = cleanUsername(obj.user.name || "");
+      const nickname = String(obj.user.name_show || username || "").trim();
       saveProfileRecord({
         uid: targetUid,
+        tiebaUid: cleanTiebaUid(obj.user.tieba_uid || ""),
+        username: username,
+        nickname: nickname,
         portrait: cleanPortrait(obj.user.portrait || ""),
-        name: String(obj.user.name_show || obj.user.name || ""),
+        name: nickname,
         postNum: Number(obj.user.post_num || 0) || 0,
         threadNum: Number(obj.user.thread_num || 0) || 0,
       });
@@ -417,6 +479,7 @@
     identityKey: "",
     portrait: "",
     uid: "",
+    tiebaUid: "",
     userName: "",
     userMeta: null,
     items: [],
@@ -424,7 +487,6 @@
     pn: 0,
     loading: false,
     hasMore: true,
-    hidden: false,
     error: "",
     forumFilter: "",
     keyword: "",
@@ -640,6 +702,7 @@
   function detectPageUserIdentity() {
     var portrait = "";
     var uid = "";
+    var tiebaUid = "";
     var userName = "";
     try {
       var href = location.href || "";
@@ -647,6 +710,8 @@
       if (pm) portrait = decodeURIComponent(pm[1]).split("?")[0];
       var um = href.match(/[?&](?:uid|friend_uid)=(\\d+)/i);
       if (um) uid = um[1];
+      var tum = href.match(/[?&]tieba_uid=(\\d+)/i);
+      if (tum) tiebaUid = tum[1];
 
       if (!portrait) {
         var imgs = document.querySelectorAll("img[src*='tb.1.']");
@@ -660,12 +725,18 @@
         }
       }
 
+      if (!tiebaUid && document.body) {
+        var bodyText = (document.body.innerText || "").slice(0, 1200);
+        var idm = bodyText.match(/贴吧\\s*ID\\s*[：:]\\s*(\\d{4,15})/i);
+        if (idm) tiebaUid = idm[1];
+      }
+
       var nameEl = document.querySelector("[class*='user-name'],[class*='nickname'],[class*='name-show']");
       if (nameEl && nameEl.textContent) {
         userName = nameEl.textContent.trim().slice(0, 40);
       }
     } catch (e) {}
-    return { portrait: portrait, uid: uid, userName: userName };
+    return { portrait: portrait, uid: uid, tiebaUid: tiebaUid, userName: userName };
   }
 
   // 直接按贴吧个人主页真实 DOM 类名 (.tab-area > .tab-header-wrapper > .tab-header > .tab-header-list > .tab-item) 定位
@@ -699,36 +770,42 @@
     };
   }
 
-  // 纯原生跳帖方案：先 0ms 本地登记 (tid, floorPid)，再直接走贴吧原生 unidispatch/pb?tid=<tid>
+  // 纯原生跳帖方案：先登记并解析目标主楼层 (tid, floorPid)，再直接走贴吧原生 unidispatch/pb?tid=<tid>
   // 零新增 WebView（丝滑不卡）、100% 保留个人主页返回栈，且由 Protobuf 请求拦截为首屏注入目标楼层 pid 与 mark=1
   function openNativeThread(tid, pid, quotaPid, isSub) {
     if (!tid) return;
     var safeTid = String(tid).replace(/[^0-9]+/g, "");
     if (!safeTid) return;
     var floorPid = ((isSub && quotaPid) ? String(quotaPid) : String(pid || "")).replace(/[^0-9]+/g, "");
-    var nativeScheme =
-      "com.baidu.tieba://unidispatch/pb?tid=" +
-      encodeURIComponent(safeTid) +
-      (floorPid ? "&postId=" + encodeURIComponent(floorPid) + "&floorId=" + encodeURIComponent(floorPid) : "");
+    function buildScheme(targetFloorPid) {
+      var cleanPid = String(targetFloorPid || "").replace(/[^0-9]+/g, "");
+      return (
+        "com.baidu.tieba://unidispatch/pb?tid=" +
+        encodeURIComponent(safeTid) +
+        (cleanPid ? "&postId=" + encodeURIComponent(cleanPid) + "&floorId=" + encodeURIComponent(cleanPid) : "")
+      );
+    }
 
     if (!floorPid) {
       try {
-        window.location.href = nativeScheme;
+        window.location.href = buildScheme("");
       } catch (e) {}
       return;
     }
 
     var jumped = false;
-    function doJump() {
+    function doJump(resolvedPid) {
       if (jumped) return;
       jumped = true;
       try {
-        window.location.href = nativeScheme;
+        window.location.href = buildScheme(resolvedPid || floorPid);
       } catch (e) {}
     }
 
-    // 80ms 超时兜底；使用 same-origin 复用当前页面已有 HTTP/2 长连接，避免重新 TLS 握手导致点击发涩
-    var fallbackTimer = setTimeout(doJump, 80);
+    // 320ms 超时兜底；服务端会通过 /c/f/pb/floor 将可能存在的楼中楼 spid 解析为主楼层 pid，确保精准跳楼置顶
+    var fallbackTimer = setTimeout(function () {
+      doJump(floorPid);
+    }, 320);
     var targetUrl =
       "https://tieba.baidu.com/mo/q/sr-pb-target?tid=" +
       encodeURIComponent(safeTid) +
@@ -739,17 +816,20 @@
 
     try {
       fetch(targetUrl, { credentials: "same-origin", cache: "no-store" })
-        .then(function () {
+        .then(function (r) {
+          return r.json();
+        })
+        .then(function (res) {
           clearTimeout(fallbackTimer);
-          doJump();
+          doJump((res && res.floorPid) || floorPid);
         })
         .catch(function () {
           clearTimeout(fallbackTimer);
-          doJump();
+          doJump(floorPid);
         });
     } catch (e) {
       clearTimeout(fallbackTimer);
-      doJump();
+      doJump(floorPid);
     }
   }
 
@@ -804,15 +884,22 @@
         "'"
       : "";
 
-    return (
-      "<div class='sr-tb-card'" + cardAttr + ">" +
+    var timeStr = formatTs(item.createTime);
+    var headHtml = "";
+    if (item.forumName || item.isSub || timeStr) {
+      headHtml =
         "<div class='sr-tb-card-head'>" +
           "<div class='sr-tb-tags'>" +
-            "<span class='sr-tb-fname'>" + escapeHtml(item.forumName || "贴吧") + "吧</span>" +
+            (item.forumName ? "<span class='sr-tb-fname'>" + escapeHtml(item.forumName) + "吧</span>" : "") +
             (item.isSub ? "<span class='sr-tb-subtag'>楼中楼</span>" : "") +
           "</div>" +
-          "<span class='sr-tb-time'>" + escapeHtml(formatTs(item.createTime)) + "</span>" +
-        "</div>" +
+          (timeStr ? "<span class='sr-tb-time'>" + escapeHtml(timeStr) + "</span>" : "") +
+        "</div>";
+    }
+
+    return (
+      "<div class='sr-tb-card'" + cardAttr + ">" +
+        headHtml +
         "<p class='sr-tb-text'>" + escapeHtml(item.text || "[非文本内容]") + "</p>" +
         imgsHtml +
         quoteHtml +
@@ -946,7 +1033,7 @@
     var footEl = container.querySelector("[data-sr-foot='1']");
     if (footEl && typeof IntersectionObserver !== "undefined") {
       state.loadMoreObserver = new IntersectionObserver(function (entries) {
-        if (!state.active || state.autoFetching || state.loading || state.hidden || state.error) return;
+        if (!state.active || state.autoFetching || state.loading || state.error) return;
         for (var i = 0; i < entries.length; i++) {
           if (!entries[i].isIntersecting) continue;
           var filteredLen = state.lastFilteredCount;
@@ -980,15 +1067,17 @@
   }
 
   function indexIncomingItem(it) {
-    var fn = it.forumName || "未知贴吧";
+    var fn = String(it.forumName || "").trim();
     it._forum = fn;
     it._search = ((it.text || "") + " " + (it.threadTitle || "") + " " + fn + " " + (it.quotaContent || "")).toLowerCase();
-    state.forumCounts[fn] = (state.forumCounts[fn] || 0) + 1;
-    state.forumOrderDirty = true;
+    if (fn) {
+      state.forumCounts[fn] = (state.forumCounts[fn] || 0) + 1;
+      state.forumOrderDirty = true;
+    }
   }
 
   function matchesFilter(it, kw) {
-    if (state.forumFilter && (it._forum || it.forumName || "未知贴吧") !== state.forumFilter) return false;
+    if (state.forumFilter && (it._forum || it.forumName || "") !== state.forumFilter) return false;
     if (kw) {
       var hay = typeof it._search === "string"
         ? it._search
@@ -1030,7 +1119,7 @@
     if (state.autoFetching) {
       metaText = "持续获取中(第" + (state.pn + (state.loading ? 1 : 0)) + "页) · 已拉 " + state.items.length + " 条";
     } else {
-      metaText = "已加载 " + state.items.length + " 条公开回帖";
+      metaText = "已加载 " + state.items.length + " 条回帖";
     }
     if (estReplies > 0) {
       metaText += " / 约 " + estReplies + " 条";
@@ -1061,7 +1150,7 @@
       } else {
         autoBtn.textContent = "持续获取";
         autoBtn.classList.remove("running");
-        autoBtn.disabled = Boolean(state.hidden || !state.hasMore);
+        autoBtn.disabled = !state.hasMore;
       }
     }
 
@@ -1079,13 +1168,13 @@
         var remain = totalFiltered - state.renderedCount;
         footEl.innerHTML =
           "<button type='button' class='sr-tb-more' data-sr-expand='1'>展开更多已加载回帖（剩余 " + remain + " 条）</button>";
-      } else if (!state.hidden && (state.hasMore || state.loading)) {
+      } else if (state.hasMore || state.loading) {
         footEl.innerHTML =
           "<button type='button' class='sr-tb-more' data-sr-more='1'" + (state.loading ? " disabled" : "") + ">" +
             (state.loading ? (state.autoFetching ? "正在持续拉取第 " + (state.pn + 1) + " 页..." : "加载中...") : "加载更多回帖") +
           "</button>";
       } else if (state.items.length > 0 && !state.hasMore) {
-        footEl.innerHTML = "<span class='sr-tb-stat'>已加载全部公开回帖</span>";
+        footEl.innerHTML = "<span class='sr-tb-stat'>已加载全部回帖</span>";
       } else {
         footEl.innerHTML = "";
       }
@@ -1176,16 +1265,13 @@
             "<div>" + escapeHtml(state.error) + "</div>" +
             "<button type='button' class='sr-tb-reset' data-sr-retry='1'>点击重试</button>" +
           "</div>";
-      } else if (state.hidden && state.items.length === 0) {
-        state.renderedCount = 0;
-        listEl.innerHTML = "<div class='sr-tb-empty'>该用户已设置隐藏动态，服务端不返回公开回帖</div>";
       } else if (state.loading && state.items.length === 0) {
         state.renderedCount = 0;
-        listEl.innerHTML = "<div class='sr-tb-empty'>正在加载用户公开回帖...</div>";
+        listEl.innerHTML = "<div class='sr-tb-empty'>正在加载用户回帖...</div>";
       } else if (filtered.length === 0) {
         state.renderedCount = 0;
         if (state.items.length === 0) {
-          listEl.innerHTML = "<div class='sr-tb-empty'>暂无公开回帖记录</div>";
+          listEl.innerHTML = "<div class='sr-tb-empty'>暂无回帖记录</div>";
         } else {
           listEl.innerHTML =
             "<div class='sr-tb-empty'>" +
@@ -1233,7 +1319,7 @@
   }
 
   function scheduleNextAutoFetch(gen, delayMs) {
-    if (!state.autoFetching || !state.active || state.hidden || !state.hasMore) {
+    if (!state.autoFetching || !state.active || !state.hasMore) {
       stopAutoFetch(false);
       return;
     }
@@ -1253,7 +1339,7 @@
       stopAutoFetch(false);
       return;
     }
-    if (state.hidden || !state.hasMore) return;
+    if (!state.hasMore) return;
     state.autoFetching = true;
     state.error = "";
     state.retryCount = 0;
@@ -1271,7 +1357,6 @@
     state.seenPids = {};
     state.pn = 0;
     state.hasMore = true;
-    state.hidden = false;
     state.error = "";
     state.forumFilter = "";
     state.keyword = "";
@@ -1290,10 +1375,11 @@
 
   function syncUserIdentityIfChanged() {
     var info = detectPageUserIdentity();
-    var nextKey = (info.uid || "") + "|" + (info.portrait || "") + "|" + (info.userName || "");
-    if (nextKey !== state.identityKey && (info.uid || info.portrait || info.userName)) {
+    var nextKey = (info.uid || "") + "|" + (info.tiebaUid || "") + "|" + (info.portrait || "") + "|" + (info.userName || "");
+    if (nextKey !== state.identityKey && (info.uid || info.tiebaUid || info.portrait || info.userName)) {
       state.identityKey = nextKey;
       state.uid = info.uid;
+      state.tiebaUid = info.tiebaUid;
       state.portrait = info.portrait;
       state.userName = info.userName;
       resetRepliesData();
@@ -1347,6 +1433,7 @@
     // 全程保持每页 rn=20 一致，避免手动与持续获取切换导致分页偏移漏帖
     var qs = ["pn=" + nextPn, "rn=20"];
     if (state.uid) qs.push("uid=" + encodeURIComponent(state.uid));
+    if (state.tiebaUid) qs.push("tieba_uid=" + encodeURIComponent(state.tiebaUid));
     if (state.portrait) qs.push("portrait=" + encodeURIComponent(state.portrait));
     if (state.userName) qs.push("name=" + encodeURIComponent(state.userName));
     qs.push("_t=" + Date.now());
@@ -1376,35 +1463,29 @@
           updateTabLabelCount();
         }
         var added = [];
-        if (res.hidden) {
-          state.hidden = true;
-          state.hasMore = false;
-          stopAutoFetch(true);
-        } else {
-          var incoming = Array.isArray(res.items) ? res.items : [];
-          for (var i = 0; i < incoming.length; i++) {
-            var it = incoming[i];
-            var key = String(it.pid || (it.tid + "_" + it.createTime + "_" + i));
-            if (!state.seenPids[key]) {
-              state.seenPids[key] = true;
-              indexIncomingItem(it);
-              state.items.push(it);
-              added.push(it);
-            }
-          }
-          // 防死循环：连续 3 页无任何新增 pid 时视为已到真实末尾
-          if (added.length === 0) {
-            state.emptyStreak++;
-          } else {
-            state.emptyStreak = 0;
-          }
-          state.hasMore = Boolean(res.hasMore) && state.emptyStreak < 3;
-          if (!state.hasMore) {
-            stopAutoFetch(true);
+        var incoming = Array.isArray(res.items) ? res.items : [];
+        for (var i = 0; i < incoming.length; i++) {
+          var it = incoming[i];
+          var key = String(it.pid || it.url || (it.tid + "_" + (it.text || "").slice(0, 32) + "_" + i));
+          if (!state.seenPids[key]) {
+            state.seenPids[key] = true;
+            indexIncomingItem(it);
+            state.items.push(it);
+            added.push(it);
           }
         }
+        // 防死循环：连续 3 页无任何新增条目时视为已到真实末尾
+        if (added.length === 0) {
+          state.emptyStreak++;
+        } else {
+          state.emptyStreak = 0;
+        }
+        state.hasMore = Boolean(res.hasMore) && state.emptyStreak < 3;
+        if (!state.hasMore) {
+          stopAutoFetch(true);
+        }
         updatePanelContent(nextPn > 1 ? added : null);
-        if (state.autoFetching && state.hasMore && !state.hidden && !state.error) {
+        if (state.autoFetching && state.hasMore && !state.error) {
           scheduleNextAutoFetch(reqGen, 350);
         }
       })
@@ -1489,7 +1570,7 @@
       state.nativeContentEl.style.display = "none";
     }
 
-    if (state.items.length === 0 && !state.hidden && !state.loading) {
+    if (state.items.length === 0 && !state.loading) {
       loadNextPage();
     } else {
       updatePanelContent();
@@ -1697,52 +1778,8 @@
   }
 
   // =========================================================================
-  // 5. 阶段 4：同源虚拟数据接口 (/mo/q/sr-user-replies-data)
+  // 5. 阶段 4：同源虚拟数据接口 (/mo/q/sr-user-replies-data -> https://tb.anova.me/getPostsNew)
   // =========================================================================
-
-  function extractFragments(contentObj) {
-    const textParts = [];
-    const images = [];
-
-    if (typeof contentObj === "string") {
-      return { text: contentObj.trim(), images: images };
-    }
-    if (!Array.isArray(contentObj)) {
-      return { text: "", images: images };
-    }
-
-    for (const frag of contentObj) {
-      if (typeof frag === "string") {
-        textParts.push(frag);
-        continue;
-      }
-      if (!frag || typeof frag !== "object") continue;
-
-      const fType = String(frag.type || "");
-      const text = String(frag.text || "");
-      if (fType === "2") {
-        const emo = String(frag.c || text);
-        if (emo) textParts.push("[" + emo + "]");
-      } else if (fType === "3") {
-        const rawImg = String(frag.origin_src || frag.big_cdn_src || frag.cdn_src || frag.src || "");
-        if (rawImg) {
-          images.push(toHttpsUrl(rawImg));
-        } else {
-          textParts.push("[图片]");
-        }
-      } else if (fType === "5") {
-        textParts.push("[视频]");
-      } else if (fType === "10") {
-        textParts.push("[语音]");
-      } else if (text) {
-        textParts.push(text);
-      } else if (frag.link) {
-        textParts.push(String(frag.link));
-      }
-    }
-
-    return { text: textParts.join("").trim(), images: images };
-  }
 
   function respondJson(payload) {
     $done({
@@ -1757,119 +1794,253 @@
     });
   }
 
-  function handleRepliesDataRequest(reqUrl) {
-    const query = parseQuery(reqUrl);
-    const pn = Math.max(1, parseInt(query.pn || "1", 10) || 1);
-    const rn = Math.min(30, Math.max(10, parseInt(query.rn || "20", 10) || 20));
+  // 按优先级选取 tb.anova.me/getPostsNew 支持的身份参数：
+  // 1. uid（对应手机贴吧资料页 tieba_uid，唯一且支持无用户名账号）
+  // 2. username（传统百度用户名，排除 "-" 占位符）
+  // 3. nickname（贴吧显示昵称兜底）
+  function pickAnovaQueryIdentity(rec) {
+    if (!rec || typeof rec !== "object") return null;
+    const tuid = cleanTiebaUid(rec.tiebaUid);
+    if (tuid) return { key: "uid", val: tuid };
+    const uname = cleanUsername(rec.username);
+    if (uname) return { key: "username", val: uname };
+    const nick = String(rec.nickname || rec.name || "").trim();
+    if (nick) return { key: "nickname", val: nick };
+    return null;
+  }
 
-    const record = findProfileRecord(query.uid || "", query.portrait || "", query.name || "");
-    if (!record || !record.uid) {
-      respondJson({
-        ok: false,
-        error: "暂未捕获当前主页用户 UID，请退出重试或下拉刷新主页",
-      });
+  // 若旧缓存或仅携带内部 uid / portrait 的记录尚未捕获 tieba_uid，自动调一次 /c/u/user/profile 补齐并持久化
+  function ensureProfileTiebaUid(rec, callback) {
+    if (!rec || cleanTiebaUid(rec.tiebaUid)) {
+      callback(rec);
+      return;
+    }
+    const hasInternalUid = rec.uid && /^\d+$/.test(String(rec.uid));
+    const cleanPort = cleanPortrait(rec.portrait || "");
+    if (
+      (!hasInternalUid && !cleanPort) ||
+      typeof $httpClient === "undefined" ||
+      !$httpClient ||
+      typeof $httpClient.post !== "function"
+    ) {
+      callback(rec);
       return;
     }
 
-    if (typeof $httpClient === "undefined" || !$httpClient || typeof $httpClient.post !== "function") {
-      respondJson({ ok: false, error: "当前环境不支持 $httpClient.post" });
-      return;
-    }
-
-    const signedParams = signTiebaParams({
+    const reqParams = {
       _client_type: "2",
-      _client_version: "8.0.0",
-      is_thread: "0",
-      need_content: "1",
-      pn: String(pn),
-      rn: String(rn),
-      uid: String(record.uid),
-    });
+      _client_version: "12.52.1.0",
+      need_post_count: "1",
+    };
+    if (hasInternalUid) {
+      reqParams.uid = String(rec.uid);
+    } else {
+      reqParams.friend_uid_portrait = cleanPort;
+    }
 
     $httpClient.post(
       {
-        url: "https://tiebac.baidu.com/c/u/feed/userpost",
+        url: "https://tiebac.baidu.com/c/u/user/profile",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
-          "User-Agent": "bdtb for Android 8.0.0",
+          "User-Agent": "bdtb for Android 12.52.1.0",
         },
-        body: encodeForm(signedParams),
+        body: encodeForm(signTiebaParams(reqParams)),
       },
-      function (error, response, data) {
-        if (error || !data) {
-          respondJson({
-            ok: false,
-            error: "拉取贴吧回帖接口失败：" + String(error || "空响应"),
-          });
+      function (err, resp, body) {
+        if (err || !body) {
+          callback(rec);
           return;
         }
         try {
-          const parsed = JSON.parse(data);
-          const errCode = String(parsed.error_code || "0");
-          if (errCode !== "0") {
+          const obj = JSON.parse(body);
+          if (obj && obj.user && typeof obj.user === "object") {
+            const username = cleanUsername(obj.user.name || "");
+            const nickname = String(obj.user.name_show || username || rec.nickname || rec.name || "").trim();
+            const updated = saveProfileRecord({
+              uid: obj.user.id ? String(obj.user.id) : String(rec.uid || ""),
+              tiebaUid: cleanTiebaUid(obj.user.tieba_uid || ""),
+              username: username,
+              nickname: nickname,
+              portrait: cleanPortrait(obj.user.portrait || rec.portrait || ""),
+              name: nickname,
+              postNum: Number(obj.user.post_num || 0) || rec.postNum || 0,
+              threadNum: Number(obj.user.thread_num || 0) || rec.threadNum || 0,
+            });
+            callback(updated || rec);
+            return;
+          }
+        } catch (e) {}
+        callback(rec);
+      }
+    );
+  }
+
+  function parseAnovaPostEntry(post) {
+    if (!post || typeof post !== "object") return null;
+    const href = toHttpsUrl(String(post.href || "").trim());
+    const tidMatch = href.match(/\/p\/(\d+)/);
+    const pidMatch = href.match(/[?&]pid=(\d+)/) || href.match(/#(\d+)(?:$|\?)/);
+    const cidMatch = href.match(/[?&]cid=(\d+)/);
+
+    const tid = tidMatch ? tidMatch[1] : String(post.tid || post.thread_id || "").replace(/[^0-9]+/g, "");
+    const rawPid = pidMatch ? pidMatch[1] : String(post.pid || post.post_id || "").replace(/[^0-9]+/g, "");
+    const rawCid = cidMatch && cidMatch[1] && cidMatch[1] !== "0" ? cidMatch[1] : "";
+
+    const pid = rawCid || rawPid;
+    const quotaPid = rawCid && rawPid && rawCid !== rawPid ? rawPid : "";
+    const isSub = Boolean(quotaPid);
+    const forumName = String(post.fname || post.forum_name || "").trim().replace(/吧$/, "");
+    const threadTitle = String(post.title || "").trim();
+    const text = String(post.content || "").trim();
+    const createTime = Number(post.create_time || post.time || 0) || 0;
+    const images = Array.isArray(post.images)
+      ? post.images
+          .map(function (u) {
+            return toHttpsUrl(String(u || ""));
+          })
+          .filter(Boolean)
+      : [];
+
+    if (!pid && !tid && !text && !threadTitle) return null;
+
+    const url =
+      href ||
+      (tid && pid
+        ? "https://tieba.baidu.com/p/" + tid + "?pid=" + pid + "#" + pid
+        : tid
+          ? "https://tieba.baidu.com/p/" + tid
+          : "");
+
+    return {
+      pid: pid,
+      tid: tid,
+      fid: String(post.fid || post.forum_id || ""),
+      forumName: forumName,
+      threadTitle: threadTitle,
+      isSub: isSub,
+      createTime: createTime,
+      text: text,
+      images: images,
+      quotaUser: "",
+      quotaPid: quotaPid,
+      quotaContent: "",
+      url: url,
+    };
+  }
+
+  function handleRepliesDataRequest(reqUrl) {
+    const query = parseQuery(reqUrl);
+    const pn = Math.max(1, parseInt(query.pn || "1", 10) || 1);
+
+    const initialRec = findProfileRecord(
+      query.uid || "",
+      query.portrait || "",
+      query.name || "",
+      query.tieba_uid || ""
+    );
+
+    if (typeof $httpClient === "undefined" || !$httpClient || typeof $httpClient.get !== "function") {
+      respondJson({ ok: false, error: "当前环境不支持 $httpClient.get" });
+      return;
+    }
+
+    ensureProfileTiebaUid(initialRec, function (activeRec) {
+      const ident = pickAnovaQueryIdentity(activeRec);
+      if (!ident) {
+        respondJson({
+          ok: false,
+          error: "暂未捕获当前主页用户标识，请退出重试或下拉刷新主页",
+        });
+        return;
+      }
+
+      const apiParams = {
+        fname: "",
+        [ident.key]: ident.val,
+        page: String(pn),
+      };
+
+      $httpClient.get(
+        {
+          url: "https://tb.anova.me/getPostsNew?" + encodeForm(apiParams),
+          headers: {
+            Accept: "application/json, text/plain, */*",
+            Referer: "https://tb.anova.me/",
+            "User-Agent":
+              "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+          },
+        },
+        function (error, response, data) {
+          if (error || !data) {
             respondJson({
               ok: false,
-              error: "贴吧接口返回错误 (" + errCode + ")：" + String(parsed.error_msg || ""),
+              error: "拉取贴吧回帖接口失败：" + String(error || "空响应"),
             });
             return;
           }
-
-          const rawList = Array.isArray(parsed.post_list) ? parsed.post_list : [];
-          const isHidden = String(parsed.hide_post || "0") === "1" && rawList.length === 0;
-          const items = [];
-
-          for (const group of rawList) {
-            if (!group || typeof group !== "object") continue;
-            const tid = String(group.thread_id || "");
-            const fid = String(group.forum_id || "");
-            const forumName = String(group.forum_name || "");
-            const threadTitle = String(group.title || "");
-            const quota = group.quota && typeof group.quota === "object" ? group.quota : null;
-            const quotaUser = quota ? String(quota.user_name || "") : "";
-            const quotaPid = quota && quota.post_id ? String(quota.post_id) : "";
-            const quotaContent = quota ? String(quota.content || "") : "";
-            const contentList = Array.isArray(group.content) ? group.content : [];
-
-            for (const entry of contentList) {
-              if (!entry || typeof entry !== "object") continue;
-              const pid = String(entry.post_id || "");
-              if (!pid) continue;
-              const frag = extractFragments(entry.post_content);
-              const url = tid
-                ? "https://tieba.baidu.com/p/" + tid + "?pid=" + pid + "#" + pid
-                : "";
-              items.push({
-                pid: pid,
-                tid: tid,
-                fid: fid,
-                forumName: forumName,
-                threadTitle: threadTitle,
-                isSub: String(entry.post_type || "0") === "1",
-                createTime: Number(entry.create_time || 0) || 0,
-                text: frag.text,
-                images: frag.images,
-                quotaUser: quotaUser,
-                quotaPid: quotaPid,
-                quotaContent: quotaContent,
-                url: url,
-              });
+          try {
+            const parsed = JSON.parse(data);
+            if (!parsed || typeof parsed !== "object") {
+              respondJson({ ok: false, error: "解析回帖响应失败" });
+              return;
             }
-          }
 
-          // 即使删帖缺口导致本页条目不足 rn，只要 rawList 非空仍允许继续翻下一页
-          respondJson({
-            ok: true,
-            hidden: isHidden,
-            pn: pn,
-            hasMore: rawList.length > 0,
-            user: record,
-            items: items,
-          });
-        } catch (parseErr) {
-          respondJson({ ok: false, error: "解析回帖响应失败" });
+            if (!Array.isArray(parsed.posts)) {
+              const msg = String(parsed.msg || "").trim();
+              // 无任何回帖或翻过末页时接口返回 {"msg": "没有查询到回复。"}，视为正常空结果
+              if (/没有查询到回复|暂无回复|无回复/.test(msg)) {
+                respondJson({
+                  ok: true,
+                  pn: pn,
+                  hasMore: false,
+                  user: activeRec,
+                  items: [],
+                });
+                return;
+              }
+              respondJson({
+                ok: false,
+                error: "回帖接口返回：" + (msg || "查询失败"),
+              });
+              return;
+            }
+
+            if (parsed.user && typeof parsed.user === "object" && activeRec) {
+              if (!activeRec.name && parsed.user.nickname) {
+                activeRec.name = String(parsed.user.nickname);
+                activeRec.nickname = activeRec.name;
+              }
+              if (!activeRec.portrait && typeof parsed.user.avatar === "string") {
+                const pm = parsed.user.avatar.match(/(tb\.1\.[A-Za-z0-9._-]+)/);
+                if (pm) activeRec.portrait = pm[1];
+              }
+            }
+
+            const rawList = parsed.posts;
+            const items = [];
+            for (const entry of rawList) {
+              const item = parseAnovaPostEntry(entry);
+              if (item) items.push(item);
+            }
+
+            const hasMore =
+              (parsed.hasNext === 1 || parsed.hasNext === true || parsed.hasNext === "1") &&
+              rawList.length > 0;
+
+            respondJson({
+              ok: true,
+              pn: pn,
+              hasMore: hasMore,
+              user: activeRec,
+              items: items,
+            });
+          } catch (parseErr) {
+            respondJson({ ok: false, error: "解析回帖响应失败" });
+          }
         }
-      }
-    );
+      );
+    });
   }
 
   // =========================================================================
@@ -1900,18 +2071,74 @@
     const query = parseQuery(reqUrl);
     const tid = /^\d+$/.test(String(query.tid || "")) ? String(query.tid) : "";
     const pid = /^\d+$/.test(String(query.pid || "")) ? String(query.pid) : "";
-    if (tid && pid) {
-      writePbTarget({
-        tid: tid,
-        pid: pid,
-        ts: Date.now(),
-        reqFirst: false,
-        reqPage: false,
-        respFirst: false,
-        respPage: false,
-      });
+    if (!tid || !pid) {
+      respondJson({ ok: false });
+      return;
     }
-    respondJson({ ok: Boolean(tid && pid) });
+
+    // 先立即写入原始 pid 保底，防止前端超时提前唤起原生页面时无目标记录
+    writePbTarget({
+      tid: tid,
+      pid: pid,
+      ts: Date.now(),
+      reqFirst: false,
+      reqPage: false,
+      respFirst: false,
+      respPage: false,
+    });
+
+    if (typeof $httpClient === "undefined" || !$httpClient || typeof $httpClient.post !== "function") {
+      respondJson({ ok: true, floorPid: pid });
+      return;
+    }
+
+    // getPostsNew 返回的 href pid 可能是楼中楼 spid；通过 /c/f/pb/floor 统一反查真实主楼层 post.id，确保原生 pb/page 精准定位并置顶
+    const floorParams = signTiebaParams({
+      _client_type: "2",
+      _client_version: "8.0.0",
+      kz: tid,
+      pid: pid,
+    });
+
+    $httpClient.post(
+      {
+        url: "https://tiebac.baidu.com/c/f/pb/floor",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "bdtb for Android 8.0.0",
+        },
+        body: encodeForm(floorParams),
+      },
+      function (err, resp, body) {
+        let resolvedPid = pid;
+        if (!err && body) {
+          try {
+            const fl = JSON.parse(body);
+            if (
+              fl &&
+              String(fl.error_code || "0") === "0" &&
+              fl.post &&
+              fl.post.id &&
+              /^\d+$/.test(String(fl.post.id))
+            ) {
+              resolvedPid = String(fl.post.id);
+            }
+          } catch (e) {}
+        }
+        if (resolvedPid !== pid) {
+          writePbTarget({
+            tid: tid,
+            pid: resolvedPid,
+            ts: Date.now(),
+            reqFirst: false,
+            reqPage: false,
+            respFirst: false,
+            respPage: false,
+          });
+        }
+        respondJson({ ok: true, floorPid: resolvedPid });
+      }
+    );
   }
 
   function toUint8Array(raw) {
