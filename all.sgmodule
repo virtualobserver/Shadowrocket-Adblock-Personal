@@ -1,5 +1,5 @@
 #!name=个人去广告合集
-#!desc=已自动聚合 9 个模块（百度网盘 去开屏广告、Bilibili 去广告、通用防误点广告跳转（安全版）、网易云音乐 去开屏广告、QQ音乐 去开屏广告、百度贴吧 去广告、Twitter(X) Safari 拉起应用修复、微博 去广告、知乎 去广告），更新时间 2026-12-19 11:58:02
+#!desc=已自动聚合 9 个模块（百度网盘 去开屏广告、Bilibili 去广告、通用防误点广告跳转（安全版）、网易云音乐 去开屏广告、QQ音乐 去开屏广告、百度贴吧 去广告、Twitter(X) Safari 拉起应用修复、微博 去广告、知乎 去广告），更新时间 2026-12-19 12:11:46
 #!category=去广告
 
 [Rule]
@@ -110,8 +110,8 @@ DOMAIN,mlog.bigda.com,REJECT
 DOMAIN-SUFFIX,fancydsp.com,REJECT
 DOMAIN,gdfp.gifshow.com,REJECT
 DOMAIN,im-x.jd.com,REJECT
-URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/),REJECT
-URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log,REJECT
+URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/).*,REJECT
+URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log.*,REJECT
 AND,((DOMAIN,m.x.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mobile.x.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,mobile.twitter.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
@@ -161,34 +161,34 @@ DOMAIN,tracking.xrxx365.com,REJECT
 ^https?:\/\/pan\.baidu\.com\/rest\/2\.0\/membership\/advertise\/dsp.* _ reject-dict
 ^http:\/\/\d+\.\d+\.\d+\.\d+\/191607\/resolve.* _ reject
 ^http:\/\/\d+\.\d+\.\d+\.\d+\/(?:\d+\/)?resolve\?host=[^&]*\.(bilibili\.com|biliapi\.net|biliapi\.com|bilivideo\.com|hdslb\.com).* _ reject
-^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ad\/(?:loading|get|prefetch|config|commonconfig|materialconfig|iyunIds|monitor|feedback|device)(?:[/?]|$) _ reject-dict
-^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ocpc\/ad\/ _ reject-dict
-^https?:\/\/c6?\.y\.qq\.com\/tips\/fcgi-bin\/fcg_get_advert\.fcg(?:[/?]|$) _ reject
-^https?:\/\/c6?\.y\.qq\.com\/splcloud\/fcgi-bin\/p\.fcg(?:[/?]|$) _ reject-dict
-^https?:\/\/music\.y\.qq\.com\/maproxy\/ _ reject
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/ad\/getSplashAd(?:[/?]|$) _ reject-dict
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/) _ reject
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log _ reject
+^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ad\/(?:loading|get|prefetch|config|commonconfig|materialconfig|iyunIds|monitor|feedback|device).* _ reject-dict
+^https?:\/\/interface\d*\.music\.163\.com\/(?:e|we|x)?api\/ocpc\/ad\/.* _ reject-dict
+^https?:\/\/c6?\.y\.qq\.com\/tips\/fcgi-bin\/fcg_get_advert\.fcg.* _ reject
+^https?:\/\/c6?\.y\.qq\.com\/splcloud\/fcgi-bin\/p\.fcg.* _ reject-dict
+^https?:\/\/music\.y\.qq\.com\/maproxy\/.* _ reject
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/ad\/getSplashAd.* _ reject-dict
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/).* _ reject
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log.* _ reject
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/(?:i\/web|[^\/?#]+)\/status(?:es)?\/(\d+)(?:\/[^?#]*)?\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://status?id=$1 302
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/search\?(?:[^#]*&)?q=([^&#]+)(?:&[^#]*)?&launch_app_store=true(?:&.*)?$ twitter://search?query=$1 302
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/search\?(?:[^#]*&)?launch_app_store=true(?:&[^#]*)?&q=([^&#]+)(?:&.*)?$ twitter://search?query=$1 302
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/(?!(?:home|explore|search|notifications|messages|settings|compose|intent|account|login|signup|i|tos|privacy)(?:\/|\?|$))([A-Za-z0-9_]{1,30})\/?\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://user?screen_name=$1 302
 ^https?:\/\/(?:m|mobile)\.(?:x|twitter)\.com\/.*\?(?:[^#]*&)?launch_app_store=true(?:&.*)?$ twitter://timeline 302
-^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:ad\/|biz\/ad\/|checkin\/show) _ reject-dict
-^https?:\/\/(?:api|www)\.zhihu\.com\/commercial_api\/(?:app_float_layer|real_time_second_floor_v2|real_time_pull_refresh_v2|banners_v3\/(?:app_topstory_banner|app_answer_float))(?:\?|$) _ reject-dict
-^https?:\/\/api\.zhihu\.com\/ad-style-service\/request(?:\?|$) _ reject-dict
-^http:\/\/\d+\.\d+\.\d+\.\d+\/v2\/resolv\?host=[^&]*zhihu\.com _ reject
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:ad\/|biz\/ad\/|checkin\/show).* _ reject-dict
+^https?:\/\/(?:api|www)\.zhihu\.com\/commercial_api\/(?:app_float_layer|real_time_second_floor_v2|real_time_pull_refresh_v2|banners_v3\/(?:app_topstory_banner|app_answer_float))(?:\?.*)?$ _ reject-dict
+^https?:\/\/api\.zhihu\.com\/ad-style-service\/request(?:\?.*)?$ _ reject-dict
+^http:\/\/\d+\.\d+\.\d+\.\d+\/v2\/resolv\?host=[^&]*zhihu\.com.* _ reject
 
 [Script]
-BaiduNetdisk官方活动开屏去广告 = type=http-response,pattern=^https?:\/\/pan\.baidu\.com\/act\/api\/activityentry(?:[/?]|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/baidunetdisk_splash_adblock.js
-Bilibili开屏去广告 = type=http-response,pattern=^https?:\/\/app\.bili(?:bili\.com|api\.net|api\.com)\/x\/v2\/splash\/(?:list|show|pull|event\/list2?|brand\/list)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_splash_adblock.js
-Bilibili播放页去广告 = type=http-response,pattern=^https?:\/\/(?:grpc|app)\.bili(?:api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/(?:View|PlayPause)(?:\?|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_view_adblock.js
-Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/excellent\/personalized(?:[/?]|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
-Tieba进吧列表去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba|qtieba)\.baidu\.com\/c\/f\/frs\/(?:page|threadlist)(?:[/?]|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_frs_adblock.js
-Weibo开屏去广告 = type=http-response,pattern=^https?:\/\/(?:(?:sdk|wb)app\.uve\.weibo\.com\/(?:interface\/sdk\/sdkad\.php|wbapplua\/wbpullad\.lua)|bootpreload\.uve\.weibo\.com\/v2\/ad\/preload)(?:[/?]|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_launch_adblock.js
-Weibo全站去广告 = type=http-response,pattern=^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:statuses\/(?:container_timeline|container_detail|unread_friends_timeline|friends_timeline|unread_hot_timeline|friends\/timeline|video_timeline|extend)|groups\/timeline|comments\/build_comments|search\/(?:finder|container_timeline|container_discover|all|hot_word)|cardlist|profile\/container_timeline|video\/flow_stream|page)(?:[/?]|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_adblock.js
-Zhihu开屏去广告 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_launch_v2|launch_v2|sdk\/prefetch)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_launch_adblock.js
-Zhihu全站去广告 = type=http-response,pattern=^https?:\/\/(?:api|www)\.zhihu\.com\/(?:api\/v4\/answers\/\d+\/recommendations|(?:api\/v4\/)?questions\/\d+\/(?:feeds|answers)|topstory\/recommend)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_adblock.js
+BaiduNetdisk官方活动开屏去广告 = type=http-response,pattern=^https?:\/\/pan\.baidu\.com\/act\/api\/activityentry.*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/baidunetdisk_splash_adblock.js
+Bilibili开屏去广告 = type=http-response,pattern=^https?:\/\/app\.bili(?:bili\.com|api\.net|api\.com)\/x\/v2\/splash\/(?:list|show|pull|event\/list2?|brand\/list)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_splash_adblock.js
+Bilibili播放页去广告 = type=http-response,pattern=^https?:\/\/(?:grpc|app)\.bili(?:api\.net|api\.com|bili\.com)\/bilibili\.app\.viewunite\.v1\.View\/(?:View|PlayPause)(?:\?.*)?$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/bilibili_view_adblock.js
+Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/excellent\/personalized.*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
+Tieba进吧列表去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba|qtieba)\.baidu\.com\/c\/f\/frs\/(?:page|threadlist).*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_frs_adblock.js
+Weibo开屏去广告 = type=http-response,pattern=^https?:\/\/(?:(?:sdk|wb)app\.uve\.weibo\.com\/(?:interface\/sdk\/sdkad\.php|wbapplua\/wbpullad\.lua)|bootpreload\.uve\.weibo\.com\/v2\/ad\/preload).*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_launch_adblock.js
+Weibo全站去广告 = type=http-response,pattern=^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:statuses\/(?:container_timeline|container_detail|unread_friends_timeline|friends_timeline|unread_hot_timeline|friends\/timeline|video_timeline|extend)|groups\/timeline|comments\/build_comments|search\/(?:finder|container_timeline|container_discover|all|hot_word)|cardlist|profile\/container_timeline|video\/flow_stream|page).*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_adblock.js
+Zhihu开屏去广告 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_launch_v2|launch_v2|sdk\/prefetch)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_launch_adblock.js
+Zhihu全站去广告 = type=http-response,pattern=^https?:\/\/(?:api|www)\.zhihu\.com\/(?:api\/v4\/answers\/\d+\/recommendations|(?:api\/v4\/)?questions\/\d+\/(?:feeds|answers)|topstory\/recommend)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_adblock.js
 
 [MITM]
 h2 = true

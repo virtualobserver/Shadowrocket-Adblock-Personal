@@ -17,22 +17,22 @@ IP-CIDR,180.76.76.200/32,REJECT,no-resolve
 
 [Script]
 # 1. 记录贴吧他人个人主页用户信息（UID、portrait、昵称与帖子计数）供原位回帖面板匹配
-Tieba主页信息记录 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/u\/user\/profile(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页信息记录 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/u\/user\/profile(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 2. 剥离个人主页 WKWebView 外链脚本条件缓存头，避免 304 跳过原位 UI 注入
-Tieba主页注入去缓存 = type=http-request,pattern=^https?:\/\/(?:dlswbr\.baidu\.com\/heicha\/mm\/\d+\/acs-\d+\.js|tb3\.bdstatic\.com\/radar-sdk\/prod\/js\/[^/?#]+\/es5\/radar\.min\.js)(?:\?|$),script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页注入去缓存 = type=http-request,pattern=^https?:\/\/(?:dlswbr\.baidu\.com\/heicha\/mm\/\d+\/acs-\d+\.js|tb3\.bdstatic\.com\/radar-sdk\/prod\/js\/[^/?#]+\/es5\/radar\.min\.js)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 3. 在个人主页 WKWebView 外链脚本末尾无损追加原位「回帖」Tab 与回帖流面板 UI
-Tieba主页回帖UI注入 = type=http-response,pattern=^https?:\/\/(?:dlswbr\.baidu\.com\/heicha\/mm\/\d+\/acs-\d+\.js|tb3\.bdstatic\.com\/radar-sdk\/prod\/js\/[^/?#]+\/es5\/radar\.min\.js)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页回帖UI注入 = type=http-response,pattern=^https?:\/\/(?:dlswbr\.baidu\.com\/heicha\/mm\/\d+\/acs-\d+\.js|tb3\.bdstatic\.com\/radar-sdk\/prod\/js\/[^/?#]+\/es5\/radar\.min\.js)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 4. 拦截同源虚拟数据接口与跳楼目标登记接口，拉取公开回帖并登记待定位楼层
-Tieba主页回帖数据 = type=http-request,pattern=^https?:\/\/tieba\.baidu\.com\/mo\/q\/sr-(?:user-replies-data|pb-target)(?:\?|$),timeout=10,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页回帖数据 = type=http-request,pattern=^https?:\/\/tieba\.baidu\.com\/mo\/q\/sr-(?:user-replies-data|pb-target)(?:\?.*)?$,timeout=10,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 5. 从个人主页点击回帖后的短时窗口内，为原生 unidispatch/pb 的首屏 Protobuf 请求注入目标楼层 pid 与 mark=1
-Tieba主页跳楼定位 = type=http-request,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/pb\/(?:firstPage|page)(?:\?|$),requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页跳楼定位 = type=http-request,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/pb\/(?:firstPage|page)(?:\?.*)?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 # 6. 在短时窗口内将目标楼层提升至首屏回帖列表首位，使原生帖子页一打开即可直达该楼层
-Tieba主页跳楼置顶 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/pb\/(?:firstPage|page)(?:\?|$),requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
+Tieba主页跳楼置顶 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/pb\/(?:firstPage|page)(?:\?.*)?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_profile_replies.js
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，覆盖个人主页接口、Alt-Svc 备用域名与 WKWebView 注入脚本域名

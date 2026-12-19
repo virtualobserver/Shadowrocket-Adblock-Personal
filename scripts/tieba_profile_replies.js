@@ -2340,10 +2340,8 @@
     } else {
       target.respPage = true;
     }
-    const allConsumed =
-      Boolean(patched) ||
-      ((!target.reqFirst || target.respFirst) && (!target.reqPage || target.respPage));
-    if (allConsumed) {
+    // 贴吧客户端进帖时并发请求 firstPage 与 page，须待主列表响应 respPage 完成后再清空 target，确保双响应均完成置顶
+    if (target.respPage) {
       writePbTarget(null);
     } else {
       writePbTarget(target);

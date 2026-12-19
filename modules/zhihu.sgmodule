@@ -22,17 +22,17 @@ DOMAIN,tracking.xrxx365.com,REJECT
 
 [URL Rewrite]
 # 拦截知乎启动浮层、二楼、下拉推广及回答悬浮/信息流广告配置接口
-^https?:\/\/(?:api|www)\.zhihu\.com\/commercial_api\/(?:app_float_layer|real_time_second_floor_v2|real_time_pull_refresh_v2|banners_v3\/(?:app_topstory_banner|app_answer_float))(?:\?|$) _ reject-dict
-^https?:\/\/api\.zhihu\.com\/ad-style-service\/request(?:\?|$) _ reject-dict
+^https?:\/\/(?:api|www)\.zhihu\.com\/commercial_api\/(?:app_float_layer|real_time_second_floor_v2|real_time_pull_refresh_v2|banners_v3\/(?:app_topstory_banner|app_answer_float))(?:\?.*)?$ _ reject-dict
+^https?:\/\/api\.zhihu\.com\/ad-style-service\/request(?:\?.*)?$ _ reject-dict
 
 # 双保险拦截明文 IP 形式的知乎 HTTPDNS 请求
-^http:\/\/\d+\.\d+\.\d+\.\d+\/v2\/resolv\?host=[^&]*zhihu\.com _ reject
+^http:\/\/\d+\.\d+\.\d+\.\d+\/v2\/resolv\?host=[^&]*zhihu\.com.* _ reject
 
 [Script]
 # 清空知乎实时开屏 (real_time_launch_v2)、预加载开屏缓存 (launch_v2) 与第三方开屏 SDK 预加载配置 (sdk/prefetch)
-Zhihu开屏去广告 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_launch_v2|launch_v2|sdk\/prefetch)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_launch_adblock.js
+Zhihu开屏去广告 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_launch_v2|launch_v2|sdk\/prefetch)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_launch_adblock.js
 # 过滤知乎回答下方推荐广告、问题回答列表广告及首页推荐流广告
-Zhihu全站去广告 = type=http-response,pattern=^https?:\/\/(?:api|www)\.zhihu\.com\/(?:api\/v4\/answers\/\d+\/recommendations|(?:api\/v4\/)?questions\/\d+\/(?:feeds|answers)|topstory\/recommend)(?:\?|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_adblock.js
+Zhihu全站去广告 = type=http-response,pattern=^https?:\/\/(?:api|www)\.zhihu\.com\/(?:api\/v4\/answers\/\d+\/recommendations|(?:api\/v4\/)?questions\/\d+\/(?:feeds|answers)|topstory\/recommend)(?:\?.*)?$,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/zhihu_adblock.js
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，对知乎核心 API 域名启用 HTTPS 解密

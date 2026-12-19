@@ -48,25 +48,25 @@ DOMAIN,mssdk.volces.com,REJECT
 DOMAIN,im-x.jd.com,REJECT
 
 # 使用 Shadowrocket 原生 URL-REGEX 双保险拦截贴吧自有广告与竞价接口（排除 getSplashAd 交由下方 reject-dict 返回空字典）
-URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/),REJECT
-URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log,REJECT
+URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/).*,REJECT
+URL-REGEX,^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log.*,REJECT
 
 [URL Rewrite]
 # 拦截贴吧自有 JSON 开屏广告接口，返回空字典 {}
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/ad\/getSplashAd(?:[/?]|$) _ reject-dict
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/ad\/getSplashAd.* _ reject-dict
 
 # 拦截贴吧信息流广告（/c/f/ad/getFeedAd）与帖子内楼层广告竞价接口（/c/b/ad/adBid）
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/) _ reject
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/(?:f\/ad\/(?!getSplashAd)|b\/ad\/).* _ reject
 
 # 拦截贴吧广告曝光打点上报（/c/s/adLog 与 /c/s/adNewLog）
-^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log _ reject
+^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/s\/ad(?:New)?Log.* _ reject
 
 [Script]
 # 剔除贴吧首页推荐流 (/c/f/excellent/personalized) Protobuf 内嵌推广卡片（data.field 9）
-Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/excellent\/personalized(?:[/?]|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
+Tieba推荐流去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|qtieba)\.baidu\.com\/c\/f\/excellent\/personalized.*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_personalized_adblock.js
 
 # 剔除贴吧进吧帖子列表 (/c/f/frs/page、/c/f/frs/threadlist) Protobuf 内嵌广告池（data.forum.field 33）
-Tieba进吧列表去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba|qtieba)\.baidu\.com\/c\/f\/frs\/(?:page|threadlist)(?:[/?]|$),requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_frs_adblock.js
+Tieba进吧列表去广告 = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba|qtieba)\.baidu\.com\/c\/f\/frs\/(?:page|threadlist).*,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/tieba_frs_adblock.js
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，仅对贴吧广告接口所在的公共业务域名（含 Alt-Svc 备用域名）启用 HTTPS 解密

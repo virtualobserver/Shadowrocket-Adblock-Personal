@@ -39,14 +39,14 @@ DOMAIN,vs.biz.weibo.com,REJECT
 
 [URL Rewrite]
 # 直接拦截微博独立广告接口及每日签到弹窗接口并返回空 JSON 字典 {}
-^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:ad\/|biz\/ad\/|checkin\/show) _ reject-dict
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:ad\/|biz\/ad\/|checkin\/show).* _ reject-dict
 
 [Script]
 # 1. 微博开屏与启动广告清除（覆盖 bootpreload 预加载缓存，并兼容 sdkad.php 尾部 OK 标记）
-Weibo开屏去广告 = type=http-response,pattern=^https?:\/\/(?:(?:sdk|wb)app\.uve\.weibo\.com\/(?:interface\/sdk\/sdkad\.php|wbapplua\/wbpullad\.lua)|bootpreload\.uve\.weibo\.com\/v2\/ad\/preload)(?:[/?]|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_launch_adblock.js
+Weibo开屏去广告 = type=http-response,pattern=^https?:\/\/(?:(?:sdk|wb)app\.uve\.weibo\.com\/(?:interface\/sdk\/sdkad\.php|wbapplua\/wbpullad\.lua)|bootpreload\.uve\.weibo\.com\/v2\/ad\/preload).*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_launch_adblock.js
 
-# 2. 微博时间线、容器流、评论区与发现/热搜去广告（非捕获分组 + 精确边界匹配，消除扫描超长 query 参数与同前缀误匹配开销）
-Weibo全站去广告 = type=http-response,pattern=^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:statuses\/(?:container_timeline|container_detail|unread_friends_timeline|friends_timeline|unread_hot_timeline|friends\/timeline|video_timeline|extend)|groups\/timeline|comments\/build_comments|search\/(?:finder|container_timeline|container_discover|all|hot_word)|cardlist|profile\/container_timeline|video\/flow_stream|page)(?:[/?]|$),requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_adblock.js
+# 2. 微博时间线、容器流（含 container_timeline_hot / container_detail_comment / flow_stream_cache 等后缀变体）、评论区与发现/热搜去广告
+Weibo全站去广告 = type=http-response,pattern=^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:statuses\/(?:container_timeline|container_detail|unread_friends_timeline|friends_timeline|unread_hot_timeline|friends\/timeline|video_timeline|extend)|groups\/timeline|comments\/build_comments|search\/(?:finder|container_timeline|container_discover|all|hot_word)|cardlist|profile\/container_timeline|video\/flow_stream|page).*,requires-body=1,max-size=-1,script-path=https://raw.githubusercontent.com/virtualobserver/Shadowrocket-Adblock-Personal/main/scripts/weibo_adblock.js
 
 [MITM]
 # 开启 HTTP/2 MitM 多路复用，仅对微博开屏与信息流核心 API 域名启用 HTTPS 解密
