@@ -15,8 +15,8 @@
 | `modules/common_ad_redirect.sgmodule` | 通用防误点广告跳转（安全版） | 常见纯广告点击跳板与联盟域名，不影响正常淘宝/京东购物 |
 | `modules/tieba.sgmodule` | 百度贴吧 去广告 | 贴吧开屏、信息流、吧内帖子列表（`frs/page`）与帖子内楼层 Protobuf 推广广告及 HTTPDNS |
 | `modules/twitter.sgmodule` | Twitter(X) Safari 拉起应用修复 | 修复 iOS Safari 打开推特/X 帖子点击「打开应用」被踢去 App Store 的问题，302 直达 X App |
-| `modules/weibo.sgmodule` | 微博 去广告 | 微博开屏预加载（主动覆盖本地缓存）、首页/关注/最新微博时间线、评论区与热搜推广 |
-| `modules/qqmusic.sgmodule` | QQ 音乐 去开屏广告 | QQ 音乐 TME 自有开屏、素材 CDN、优量汇/Tangram 广告及腾讯 HTTPDNS |
+| `modules/weibo.sgmodule` | 微博 去广告 | 微博开屏预加载（主动覆盖本地缓存）、首页悬浮红包/广告浮窗、首页/关注/最新微博时间线、评论区与热搜推广 |
+| `modules/qqmusic.sgmodule` | QQ 音乐 去广告 | QQ 音乐 TME 自有开屏、启动全屏网赚签到/运营弹窗、素材 CDN、优量汇/Tangram 广告及腾讯 HTTPDNS |
 | `modules/neteasemusic.sgmodule` | 网易云音乐 去开屏广告 | 网易云开屏加密接口、素材 CDN 与 HTTPDNS |
 | `modules/baidunetdisk.sgmodule` | 百度网盘 去开屏广告 | 百度自有 AFD 开屏域名级拦截（`afd.baidu.com` `REJECT`）、官方活动开屏弹窗（脚本清除 `pan.baidu.com/act/api/activityentry`）与 12+ 家竞价 SDK |
 | `modules/zhihu.sgmodule` | 知乎 去广告 | 知乎开屏、第三方竞价 SDK 预加载、问题页回答列表广告、回答下方推荐广告、首页推荐流广告及 HTTPDNS |
@@ -123,11 +123,13 @@ Shadowrocket-Adblock-Personal/
     ├── bilibili_space_restore.js
     ├── bilibili_splash_adblock.js
     ├── bilibili_view_adblock.js
+    ├── qqmusic_popup_adblock.js
     ├── tieba_frs_adblock.js
     ├── tieba_personalized_adblock.js
     ├── tieba_profile_replies.js
     ├── weibo_adblock.js
     ├── weibo_launch_adblock.js
+    ├── weibo_popup_adblock.js
     ├── zhihu_adblock.js
     └── zhihu_launch_adblock.js
 ```
