@@ -2,7 +2,7 @@
 // 覆盖接口：View/ViewProgress、DM/DmView 与 Reply/ShareReplyMaterial
 // 必须开启 requires-body=1,binary-body-mode=1,max-size=-1
 // 作用：
-// 1. 剔除 DM/DmView 中三连/关注/充电（#ATTENTION#）、投票（#VOTE#）与评分（#GRADE# / #GRADE_SUMMARY#）互动弹窗（field 22），以及活动/云视听小电视推广角标贴图（field 18 activity_meta），保留章节、缩略图、普通弹幕及关联视频跳转（#LINK#）等其他互动卡片
+// 1. 剔除 DM/DmView 中三连/关注/充电（#ATTENTION#）、订阅引导（#SUBSCRIBE#）、投票（#VOTE#）与评分（#GRADE# / #GRADE_SUMMARY#）互动弹窗（field 22），以及活动/云视听小电视推广角标贴图（field 18 activity_meta），保留 BGM 条幅、章节、缩略图、普通弹幕及关联视频跳转（#LINK#）等其他互动卡片
 // 2. 剔除 View/ViewProgress 中对应 AttentionCard 引导区间（field 4.field 2）
 // 3. 拦截 Reply/ShareReplyMaterial gRPC，将响应体 field 2 中的 b23.tv 追踪短链离线替换为无追踪参数的干净评论直链
 
@@ -176,6 +176,8 @@
     }
 
     function alignByte() {
+      // 预读快表可能已把后续 1~2 个完整字节读入 bitBuf，对齐字节边界时需将其退回 pos，仅丢弃当前字节剩余的 padding bits
+      pos -= bitCnt >>> 3;
       bitBuf = 0;
       bitCnt = 0;
     }
@@ -632,6 +634,7 @@
 
   // 流式判断 CommandDm 是否为需屏蔽的互动弹窗，命中立即短路零数组分配：
   // - #ATTENTION# (type=5): 三连 / 关注 / 充电引导
+  // - #SUBSCRIBE#: 订阅 / 关注引导卡片（仅按指令名精确匹配，避免误伤其他类型）
   // - #VOTE# (type=9): 投票弹窗
   // - #GRADE# (type=11) / #GRADE_SUMMARY# (type=12): 评分弹窗
   function isBlockedCommandDm(cmdBuf) {
@@ -665,6 +668,7 @@
         if (
           fieldNo === 4 &&
           (bytesEqualAscii(cmdBuf, valStart, valEnd, "#ATTENTION#") ||
+            bytesEqualAscii(cmdBuf, valStart, valEnd, "#SUBSCRIBE#") ||
             bytesEqualAscii(cmdBuf, valStart, valEnd, "#VOTE#") ||
             bytesEqualAscii(cmdBuf, valStart, valEnd, "#GRADE#") ||
             bytesEqualAscii(cmdBuf, valStart, valEnd, "#GRADE_SUMMARY#"))

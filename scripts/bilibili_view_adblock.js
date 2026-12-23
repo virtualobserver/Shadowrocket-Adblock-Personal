@@ -174,6 +174,8 @@
     }
 
     function alignByte() {
+      // 预读快表可能已把后续 1~2 个完整字节读入 bitBuf，对齐字节边界时需将其退回 pos，仅丢弃当前字节剩余的 padding bits
+      pos -= bitCnt >>> 3;
       bitBuf = 0;
       bitCnt = 0;
     }
